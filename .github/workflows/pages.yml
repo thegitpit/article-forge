@@ -1,0 +1,72 @@
+name: Deploy live demo to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+
+      - name: Build static demo
+        run: corepack pnpm build:demo
+
+      - name: Prepare GitHub Pages output
+        run: |
+          node -e '
+            import { cp, copyFile, rm, writeFile } from "node:fs/promises";
+            import { guidePaths } from "./dist-demo/routes.mjs";
+            await rm("dist-pages", { recursive: true, force: true });
+            await cp("dist-demo", "dist-pages", { recursive: true });
+            await rm("dist-pages/serve.mjs", { force: true });
+            await rm("dist-pages/routes.mjs", { force: true });
+            await writeFile("dist-pages/.nojekyll", "");
+            await copyFile("dist-pages/index.html", "dist-pages/404.html");
+            for (const route of guidePaths) {
+              const slug = route.replace(/^\/+|\/+$/g, "");
+              if (slug) await copyFile("dist-pages/index.html", `dist-pages/${slug}.html`);
+            }
+          '
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-pages
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

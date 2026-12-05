@@ -6,6 +6,8 @@
 
 Article Forge is a browser-local editor for writing and reviewing help articles. Open a sample guide, make a change, preview it, and export a review bundle you can share. Drafts save in your browser.
 
+**[Try the live demo →](https://thegitpit.github.io/article-forge/)** *(runs entirely in your browser; nothing is uploaded)*
+
 ## Try the portable demo
 
 1. Download the `article-forge-demo-*.tar.gz` archive from **Releases** on GitHub and extract it.

@@ -76,6 +76,19 @@ import {
   "use strict";
 
   const launchQuery = new URLSearchParams(window.location.search);
+  const appBasePath = (() => {
+    const scriptSrc = document.querySelector('script[src$="app.js"]')?.src;
+    return new URL("./", scriptSrc || document.baseURI).pathname.replace(/\/+$/u, "");
+  })();
+  const appRoute = (path) => `${appBasePath}${path.startsWith("/") ? path : `/${path}`}`;
+  const stripAppBase = (pathname) => {
+    const normalized = String(pathname || "/").replace(/\.html$/u, "").replace(/\/+$/u, "") || "/";
+    if (appBasePath && normalized === appBasePath) return "/";
+    if (appBasePath && normalized.startsWith(`${appBasePath}/`)) {
+      return normalized.slice(appBasePath.length) || "/";
+    }
+    return normalized;
+  };
   const sectionBuilderMode = launchQuery.get("tool") === "section-editor";
   const runtimeMode = writerRuntimeMode(window.location.search);
   let demoStorage = null;
@@ -2522,7 +2535,7 @@ import {
     source.append(relatedLinkElement("strong", "Article Forge Help Center"));
     for (const guide of guides.filter(g => g.id !== currentDocumentId)) {
       const link = relatedLinkElement("a", guide.title);
-      link.href = guide.path;
+      link.href = appRoute(guide.path);
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       const row = document.createElement("p");
@@ -6890,7 +6903,7 @@ import {
       if (currentDocumentId !== documentId) revisionBaselineSelection = documentId === "scratch" ? "checkpoint" : "baseline";
       currentDocumentId = documentId;
       const route = guides.find(g => g.id === documentId)?.path || "/?draft=" + (documentId === "new" ? "template" : "blank");
-      window.history.replaceState(null, "", route);
+      window.history.replaceState(null, "", appRoute(route));
       initialHTML = state.initialHTML;
       savedHTML = state.savedHTML;
       workflow = normalizeWorkflow(state.workflow);
@@ -7594,7 +7607,16 @@ import {
   canvas.addEventListener("click", (event) => {
     if (currentSurface === "preview") {
       const link = event.target.closest("a");
-      if (link && !guides.some(g => link.href === location.origin + g.path)) event.preventDefault();
+      if (link) {
+        const rawHref = link.getAttribute("href") || "";
+        const targetGuide = guides.find((g) => link.href === location.origin + appRoute(g.path) || rawHref === g.path);
+        if (!targetGuide) {
+          event.preventDefault();
+        } else if (appBasePath && rawHref === targetGuide.path) {
+          event.preventDefault();
+          window.open(appRoute(targetGuide.path), "_blank", "noopener,noreferrer");
+        }
+      }
       const managedHelp = event.target.closest('[data-action="managed-help"]');
       if (managedHelp) openManagedDialog(managedHelp.closest("[data-managed-content]"));
       return;
@@ -7949,7 +7971,7 @@ import {
   // Restore the requested document before a launch action reads or changes it.
   // Initial local-image hydration must finish before switching document slots.
   void writerHydration.then(async () => {
-    const routeGuide = guides.find(g => g.path === location.pathname);
+    const routeGuide = guides.find(g => g.path === stripAppBase(location.pathname));
     if (routeGuide) launchQuery.set("draft", routeGuide.id);
     const hasDraftTarget = launchQuery.has("draft");
     if (hasDraftTarget) {
