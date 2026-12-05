@@ -1,5 +1,10 @@
 ![Article Forge — Write and review help articles in your browser](docs/social-preview.png)
 
+[![CI](https://github.com/thegitpit/article-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/thegitpit/article-forge/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/demo-live%20on%20GitHub%20Pages-b84315)](https://thegitpit.github.io/article-forge/)
+[![Release](https://img.shields.io/github/v/release/thegitpit/article-forge?color=2b6a4b)](https://github.com/thegitpit/article-forge/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1c1917)](LICENSE)
+
 # Article Forge
 
 **Chris Iacofano** · [minimus.digital](https://minimus.digital/)
@@ -7,6 +12,11 @@
 Article Forge is a browser-local editor for writing and reviewing help articles. Open a sample guide, make a change, preview it, and export a review bundle you can share. Drafts save in your browser.
 
 **[Try the live demo →](https://thegitpit.github.io/article-forge/)** *(runs entirely in your browser; nothing is uploaded)*
+
+- **Browser-local & offline-first**: Zero backend, zero accounts, zero external network requests (`connect-src 'none'`).
+- **Built-in Article Health**: Catches missing alt text, broken internal/anchor links, heading structure issues, and stale previews before you share.
+- **Revision Compare & checkpoints**: Inspect text, structure, and image changes against an earlier baseline or save your own local checkpoint.
+- **Self-contained review exports**: Share an offline HTML review report, JSON checks, or a ZIP bundle with images.
 
 ## Try the portable demo
 

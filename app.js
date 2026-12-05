@@ -3314,7 +3314,9 @@ import {
       reviewDialog.querySelector("[data-review-issues]").textContent = !health ? "Checking" : reviewFindingsLabel(truth);
       const secondary = reviewDialog.querySelector("[data-review-health-secondary]");
       secondary.textContent = !health ? "Article health is checking this draft." : !truth.health_available ? "Article health unavailable; handoff blocked." : `${counted(truth.measured_blockers, "blocker")} · ${counted(truth.measured_warnings, "warning")} · ${counted(truth.measured_suggestions, "suggestion")} · ${counted(truth.unavailable_checks, "check")} unavailable`;
-      reviewDialog.querySelector("[data-review-comments]").textContent = `${counted(comments, "open comment")} · Example suggestion`;
+      reviewDialog.querySelector("[data-review-comments]").textContent = workflow.suggestion.status === "open"
+        ? `${counted(comments, "open comment")} · Example suggestion`
+        : counted(comments, "open comment");
       reviewDialog.querySelector("[data-review-activity]").textContent = counted(workflow.activity.length, "activity entry", "activity entries");
       const readyTime = workflow.reviewStatus === "ready" && workflow.readyMarkedAt
         ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(workflow.readyMarkedAt))
@@ -7964,6 +7966,19 @@ import {
   historyIndex = 0;
   updateHistoryButtons();
   updateSaveState();
+  const writerTopbar = document.querySelector("[data-writer-topbar]");
+  const syncTopbarVisibleHeight = () => {
+    if (!writerTopbar) return;
+    const bottom = Math.max(0, Math.round(writerTopbar.getBoundingClientRect().bottom));
+    document.documentElement.style.setProperty("--topbar-visible-h", `${bottom}px`);
+  };
+  syncTopbarVisibleHeight();
+  window.addEventListener("scroll", syncTopbarVisibleHeight, { passive: true });
+  window.addEventListener("resize", syncTopbarVisibleHeight, { passive: true });
+  document.querySelector('[data-action="dismiss-banner"]')?.addEventListener("click", (event) => {
+    event.currentTarget.closest("[data-preservation-banner]")?.setAttribute("hidden", "");
+    syncTopbarVisibleHeight();
+  });
   updateReviewUI();
   updateArticleChrome(currentDocumentId);
   showSurface("write");

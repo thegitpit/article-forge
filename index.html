@@ -12,7 +12,10 @@
     <script src="app.js" defer></script>
   </head>
   <body>
-    <div class="concept-boundary" data-runtime-boundary data-runtime-mode="demo" data-preservation-banner role="note">Article Forge Help Center · Drafts stay in this browser. Publishing and collaboration are unavailable.</div>
+    <div class="concept-boundary" data-runtime-boundary data-runtime-mode="demo" data-preservation-banner role="note">
+      <span>Article Forge Help Center · Drafts stay in this browser. Publishing and collaboration are unavailable.</span>
+      <button class="concept-boundary__dismiss" type="button" data-action="dismiss-banner" aria-label="Dismiss notice">×</button>
+    </div>
 
     <main class="app-shell">
       <header class="af-topbar" data-writer-topbar aria-label="Article Forge document controls">
@@ -391,8 +394,8 @@
           <button class="icon-button" value="cancel" aria-label="Close">×</button>
         </header>
         <p class="entry-runtime-boundary" data-runtime-boundary data-runtime-mode="demo" data-identity-state="no_identity">
-          <strong data-runtime-mode-label>Demo</strong>
-          <span data-runtime-identity-label>No identity</span>
+          <strong data-runtime-mode-label>Browser-local</strong>
+          <span data-runtime-identity-label>Drafts stay on this device</span>
         </p>
         <div class="entry-grid">
           <article class="entry-card entry-card--public">
