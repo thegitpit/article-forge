@@ -1,12 +1,25 @@
 {
   "name": "article-forge-visual-editor-demo",
   "version": "0.34.2",
+  "description": "A browser-local editor for writing and reviewing help articles.",
   "license": "MIT",
+  "author": {
+    "name": "Chris Iacofano",
+    "url": "https://minimus.digital/"
+  },
+  "homepage": "https://github.com/thegitpit/article-forge#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thegitpit/article-forge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/thegitpit/article-forge/issues"
+  },
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.13.1",
   "engines": {
-    "node": "24.x"
+    "node": ">=24"
   },
   "scripts": {
     "build": "node build.mjs",
@@ -16,7 +29,7 @@
     "verify:preview": "node build.mjs && node --test --test-name-pattern=Static verify.test.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/mulish": "5.3.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "5.3.0",
     "@tiptap/core": "3.30.0",
     "@tiptap/extension-table": "3.30.0",
     "@tiptap/pm": "3.30.0",

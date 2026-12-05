@@ -28,7 +28,7 @@ test("Static package, routes, notices and exact allowlist", async () => {
   assert.equal(await readFile(root + "/LICENSE", "utf8"), projectLicense);
   assert.match(await readFile(root + "/NOTICES.txt", "utf8"), /Tiptap GmbH/);
   assert.match(
-    await readFile(root + "/assets/mulish-OFL.txt", "utf8"),
+    await readFile(root + "/assets/atkinson-hyperlegible-next-OFL.txt", "utf8"),
     /OPEN FONT LICENSE/i,
   );
   const code = await readFile(root + "/app.js", "utf8");

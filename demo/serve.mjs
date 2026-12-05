@@ -60,9 +60,24 @@ export const createDemoServer = ({ packageRoot = root } = {}) => createServer(as
   }
 });
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const requestedPort = Number(process.argv[process.argv.indexOf("--port") + 1]);
-  const port = Number.isInteger(requestedPort) && requestedPort >= 0 && requestedPort <= 65535 ? requestedPort : 4173;
+const parsePortArg = (argv) => {
+  for (let i = 2; i < argv.length; i += 1) {
+    let raw = null;
+    if (argv[i] === "--port") raw = argv[i + 1];
+    else if (argv[i].startsWith("--port=")) raw = argv[i].slice("--port=".length);
+    if (raw === null) continue;
+    const trimmed = String(raw ?? "").trim();
+    if (!trimmed) return 4173;
+    const requestedPort = Number(trimmed);
+    return Number.isInteger(requestedPort) && requestedPort >= 0 && requestedPort <= 65535
+      ? requestedPort
+      : 4173;
+  }
+  return 4173;
+};
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const port = parsePortArg(process.argv);
   const server = createDemoServer();
   server.listen(port, "127.0.0.1", () => {
     const address = server.address();

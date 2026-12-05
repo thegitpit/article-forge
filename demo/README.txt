@@ -18,7 +18,7 @@ text before clearing browser data or using "Reset current draft". Review
 downloads are for reading and sharing.
 
 The Article Forge code is available under the MIT License in LICENSE.
-Third-party terms are in NOTICES.txt and assets/mulish-OFL.txt.
+Third-party terms are in NOTICES.txt and assets/atkinson-hyperlegible-next-OFL.txt.
 
 You may redistribute the Article Forge name, logo, and wordmark as bundled with
 an unmodified copy of the portable demo. Use your own branding when you

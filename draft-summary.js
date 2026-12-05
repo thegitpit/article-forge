@@ -1,3 +1,5 @@
+import { guides } from "./guides.js";
+
 export const DRAFT_SUMMARY_VERSION = "article-forge-draft-summary.v1";
 export const DRAFT_SUMMARY_KEY = "af.demo.guides.draft-summary.v1";
 const MAX_SERIALIZED_LENGTH = 300000;
@@ -8,7 +10,8 @@ const text = (value, max, min = 0) => typeof value === "string" && value.length 
 const count = (value) => Number.isSafeInteger(value) && value >= 0 && value <= 100000;
 const identity = (value) => value === null || text(value, 160, 1);
 const version = (value) => value === null || text(value, 120, 1) || (Number.isSafeInteger(value) && value > 0);
-const guideDocumentId = (value) => typeof value === "string" && ["existing","sections","review"].includes(value);
+const GUIDE_DOCUMENT_IDS = new Set(guides.map((guide) => guide.id));
+const guideDocumentId = (value) => typeof value === "string" && GUIDE_DOCUMENT_IDS.has(value);
 
 export const isDraftSummary = (value) => exactKeys(value,
   ["schema_version", "saved_at", "title", "start_kind", "article_health", "preview_state", "review_state", "section_instances"],
@@ -90,58 +93,3 @@ export const readDraftSummaryState = (storage) => {
   } catch { return { summary: null, state: "empty" }; }
 };
 export const readDraftSummary = (storage) => readDraftSummaryState(storage).summary;
-
-const element = (tag, value, className) => {
-  const node = document.createElement(tag);
-  if (value !== undefined) node.textContent = value;
-  if (className) node.className = className;
-  return node;
-};
-export const renderContinue = (root, summary, state = "empty") => {
-  if (!root) return;
-  const savedSummary = isDraftSummary(summary);
-  const draftTarget = savedSummary ? summary.document_id || summary.start_kind : null;
-  root.replaceChildren(element("h2", savedSummary ? "Continue writing" : "Start writing"));
-  root.dataset.draftSummaryState = savedSummary ? "saved" : state === "unavailable" ? "unavailable" : "empty";
-  const tools = root.ownerDocument.querySelector('[data-home-slot="tools"]');
-  if (tools) {
-    if (savedSummary) tools.dataset.draftTarget = draftTarget;
-    else delete tools.dataset.draftTarget;
-  }
-  const actions = element("div", undefined, "continue-actions");
-  const link = (label, path) => { const node = element("a", label); node.href = path; actions.append(node); };
-  if (savedSummary) {
-    root.append(element("h3", summary.title || "Untitled article"));
-    const saved = element("time", `Saved ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(summary.saved_at))}`);
-    saved.dateTime = summary.saved_at;
-    const { blockers, warnings, coverage } = summary.article_health;
-    const health = coverage === "unavailable" ? "Article health not checked yet"
-      : `Article health: ${blockers} ${blockers === 1 ? "blocker" : "blockers"} · ${warnings} ${warnings === 1 ? "warning" : "warnings"}${coverage === "partial" ? " (partial check)" : ""}`;
-    const preview = { fresh: "up to date", stale: "out of date", never_built: "not built yet" }[summary.preview_state];
-    root.append(saved, element("p", `${health} · Preview ${preview} · ${summary.review_state === "ready" ? "Ready for review" : "Draft"}`, "continue-status"));
-    const draftPath = `/?draft=${draftTarget}`;
-    link("Resume writing", draftPath);
-    if (blockers + warnings > 0 || coverage !== "complete") link("Check article health", `${draftPath}&tool=issues`);
-    else if (summary.review_state === "draft") link("Review draft", `${draftPath}&tool=review`);
-  } else {
-    root.append(element("p", state === "unavailable"
-      ? "Browser storage is unavailable, so Home can't show a saved draft."
-      : "No saved draft in this browser yet.", "continue-status"));
-    link("Choose an article", "/?entry=articles");
-  }
-  root.append(actions);
-  root.append(element("p", savedSummary ? "As of your last save in this browser."
-    : "Update an existing article, start from the How-to template, or start blank.", "continue-note"));
-  root.hidden = false;
-};
-
-// Home consumers share the same validated initial snapshot and never read Writer storage.
-const homeDraftSummaryState = (() => {
-  if (typeof document === "undefined" || !document.querySelector('[data-home-slot="continue"]')) return { summary: null, state: "empty" };
-  try { return readDraftSummaryState(window.localStorage); } catch { return { summary: null, state: "unavailable" }; }
-})();
-export const homeDraftSummary = homeDraftSummaryState.summary;
-
-if (typeof document !== "undefined") {
-  renderContinue(document.querySelector('[data-home-slot="continue"]'), homeDraftSummary, homeDraftSummaryState.state);
-}

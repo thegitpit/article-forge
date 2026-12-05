@@ -140,6 +140,7 @@ import {
   const changelogButton = document.querySelector('[data-action="toggle-changelog"]');
   const changelogPopover = document.querySelector("[data-changelog-popover]");
   const changelogList = document.querySelector("[data-changelog-list]");
+  const changelogBuildIdentity = document.querySelector("[data-changelog-build-identity]");
   const changelogReleaseEyebrow = document.querySelector("[data-changelog-release-eyebrow]");
   const changelogReleaseState = document.querySelector("[data-changelog-release-state]");
   const changelogReleaseSummary = document.querySelector("[data-changelog-release-summary]");
@@ -250,7 +251,7 @@ import {
       articleId: "",
       canonicalPath: "",
       category: "",
-      breadcrumb: "New User Guide › Draft article",
+      breadcrumb: "Article Forge › Draft article",
       kicker: "How-to article template",
       title: "Untitled how-to article",
       titlePlaceholder: "Untitled article",
@@ -266,7 +267,7 @@ import {
       articleId: "",
       canonicalPath: "",
       category: "",
-      breadcrumb: "New User Guide › Draft article",
+      breadcrumb: "Article Forge › Draft article",
       kicker: "Draft article",
       title: "",
       titlePlaceholder: "Untitled article",
@@ -453,14 +454,14 @@ import {
 
   const renderChangelog = () => {
     const count = changelogUpdates.length;
-    const releaseVersion = changelogUpdates[0].version.split(".").slice(0, 2).join(".");
     const releaseCounter = String(count);
+    if (changelogBuildIdentity) changelogBuildIdentity.textContent = `v${changelogUpdates[0].version}`;
     if (changelogReleaseEyebrow) changelogReleaseEyebrow.textContent = "Article Forge";
     if (changelogReleaseState) changelogReleaseState.textContent = "Local demo";
     if (changelogReleaseSummary) changelogReleaseSummary.textContent = "Browser-local edition";
     document.querySelectorAll("[data-changelog-count]").forEach((badge) => {
       badge.textContent = releaseCounter;
-      badge.setAttribute("aria-label", `Version ${releaseVersion}`);
+      badge.setAttribute("aria-label", `${count} ${count === 1 ? "update" : "updates"}`);
     });
     if (!changelogList) return;
     changelogList.setAttribute("aria-label", `Updates included in v${changelogUpdates[0].version}`);
@@ -489,10 +490,13 @@ import {
       item.append(version, content);
       return item;
     });
+    const earlierItems = items.slice(3);
     changelogList.replaceChildren(...items.slice(0, 3));
-    document.querySelector("[data-changelog-earlier-list]")?.replaceChildren(...items.slice(3));
+    document.querySelector("[data-changelog-earlier-list]")?.replaceChildren(...earlierItems);
+    const earlierSection = document.querySelector("[data-changelog-earlier]");
+    if (earlierSection) earlierSection.hidden = earlierItems.length === 0;
     const earlierLabel = document.querySelector("[data-changelog-earlier-label]");
-    if (earlierLabel) earlierLabel.textContent = `Earlier updates (${Math.max(0, count - 3)})`;
+    if (earlierLabel) earlierLabel.textContent = `Earlier updates (${earlierItems.length})`;
   };
 
   const closeChangelog = ({ restoreFocus = false } = {}) => {
@@ -3271,7 +3275,7 @@ import {
       if (request !== reviewFilePreparation || !reviewDialog.open) return;
       const { blob, imageCount } = await readableReviewFile(null, null, false);
       if (request !== reviewFilePreparation) return;
-      reviewBundleHint.textContent = `For the reviewer: what changed, the ${imageCount} images, blockers and unknowns · ${(blob.size / 1024).toFixed(1)} KB (${blob.size.toLocaleString()} bytes)`;
+      reviewBundleHint.textContent = `For the reviewer: what changed, ${imageCount} ${imageCount === 1 ? "image" : "images"}, blockers and unknowns · ${(blob.size / 1024).toFixed(1)} KB (${blob.size.toLocaleString()} bytes)`;
     } catch {
       if (request !== reviewFilePreparation) return;
       reviewBundleHint.textContent = "The review file could not be prepared. Reopen Review to try again.";

@@ -89,7 +89,7 @@ export const packageDemo = async ({
   buildTimestamp = new Date().toISOString(),
 } = {}) => {
   if (runBuild) {
-    const build = spawnSync(process.execPath, ["build.mjs", "--demo"], { cwd: repositoryRoot, encoding: "utf8" });
+    const build = spawnSync(process.execPath, ["build.mjs"], { cwd: repositoryRoot, encoding: "utf8" });
     if (build.status !== 0) throw new Error(`Preservation build failed.\n${build.stdout}${build.stderr}`);
   }
   const allowlist = JSON.parse(await readFile(allowlistPath, "utf8"));
@@ -99,7 +99,11 @@ export const packageDemo = async ({
   const gitStatus = execFileSync("git", ["status", "--porcelain", "--untracked-files=normal"], { cwd: repositoryRoot, encoding: "utf8" }).trim();
   const dirty = gitStatus.length > 0;
   if (dirty) process.stderr.write("WARNING: preservation package provenance records git_dirty=true.\n");
-  const pnpmVersion = execFileSync("corepack", ["pnpm", "--version"], { cwd: repositoryRoot, encoding: "utf8" }).trim();
+  const pnpmVersion = execFileSync("corepack", ["pnpm", "--version"], {
+    cwd: repositoryRoot,
+    encoding: "utf8",
+    shell: process.platform === "win32",
+  }).trim();
   const shortCommit = gitCommit.slice(0, 12);
   const baseName = `article-forge-demo-${packageConfig.version}-${shortCommit}`;
   const archiveName = `${baseName}.tar.gz`;
@@ -138,7 +142,7 @@ export const packageDemo = async ({
   return { archiveName, archiveSha256, artifactDirectory, packageDirectoryName: baseName, provenance };
 };
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const result = await packageDemo();
   process.stdout.write(`${JSON.stringify({
     status: "packaged",

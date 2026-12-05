@@ -11,8 +11,8 @@
     <link rel="stylesheet" href="styles.css" />
     <script src="app.js" defer></script>
   </head>
+  <body>
     <div class="concept-boundary" data-runtime-boundary data-runtime-mode="demo" data-preservation-banner role="note">Article Forge Help Center · Drafts stay in this browser. Publishing and collaboration are unavailable.</div>
-    </div>
 
     <main class="app-shell">
       <header class="af-topbar" data-writer-topbar aria-label="Article Forge document controls">
@@ -41,14 +41,14 @@
             <div class="af-topbar__group article-forge-header__primary">
               <a class="article-forge-wordmark" href="/" aria-label="Article Forge Home" data-article-forge-wordmark data-surface-luminance="light">
                 <picture class="article-forge-wordmark__lockup" data-article-forge-lockup>
-                <img src="assets/af-lockup-320.png" sizes="192px" width="320" height="60" alt="" />
+                <img src="assets/af-lockup-320.png" width="320" height="60" alt="" />
                 </picture>
                 <picture class="article-forge-wordmark__word" data-article-forge-word>
-                <img src="assets/af-wordmark-320.png" sizes="166px" width="320" height="54" alt="" />
+                <img src="assets/af-wordmark-320.png" width="320" height="54" alt="" />
                 </picture>
                 <picture class="article-forge-wordmark__mark" data-article-forge-mark>
-                <source type="image/svg+xml" srcset="assets/af-mark.svg" />
-                <img src="assets/af-mark-128.png" width="1032" height="477" alt="" />
+                <source type="image/svg+xml" srcset="assets/af-mark.svg" width="1032" height="477" />
+                <img src="assets/af-mark-128.png" width="128" height="128" alt="" />
                 </picture>
               </a>
               <button class="quiet-button" type="button" data-action="articles">← Choose an article</button>
@@ -77,7 +77,6 @@
                   class="changelog-popover"
                   id="article-forge-changelog"
                   data-changelog-popover
-                  data-release-baseline="0.5.2"
                   role="dialog"
                   aria-modal="false"
                   aria-labelledby="changelog-title"
@@ -150,7 +149,7 @@
               </div>
               <div class="article-settings" id="article-settings" data-article-settings role="region" aria-label="Article settings information" hidden>
                 <p>The local guides have fixed addresses. Renaming a draft changes its title in this browser.</p>
-                <p class="article-settings__note">Choose the article there. This browser’s draft stays in Article Forge.</p>
+                <p class="article-settings__note">Drafts stay in this browser and are never uploaded.</p>
               </div>
               <p class="writer-document__kicker" data-writer-kicker>Help Center</p>
               <div class="writer-title-row">

@@ -91,7 +91,7 @@ export const catalog = {
       src: "assets/toolbar.png",
       originalUrl: "assets/toolbar.png",
       contentType: "image/png",
-      bytes: 13162,
+      bytes: 13118,
       width: 196,
       height: 344,
       alt: "The Writer toolbar includes Image, Section and Links.",

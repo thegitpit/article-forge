@@ -4,6 +4,8 @@
 
 Article Forge is a browser-local editor for writing and reviewing help articles. Open a sample guide, make a change, preview it, and export a review bundle you can share. Drafts save in your browser.
 
+![Article Forge Writer workspace](docs/screenshot.png)
+
 ## Try the portable demo
 
 1. Download the `article-forge-demo-*.tar.gz` archive from **Releases** on GitHub and extract it.
@@ -13,7 +15,7 @@ Article Forge is a browser-local editor for writing and reviewing help articles.
    node serve.mjs
    ```
 
-3. Open [Article Forge](http://127.0.0.1:4173/) and keep the terminal running.
+3. Open [Article Forge](http://127.0.0.1:4173/) and keep the terminal running. Pass `--port <number>` (for example, `node serve.mjs --port 8080`) if port `4173` is already in use.
 
 The portable demo runs offline with Node.js 24. The walkthrough is tested in Chromium. You can also [build the demo from source](#build-from-source).
 
@@ -44,7 +46,7 @@ Open [Article Forge](http://127.0.0.1:4173/). Installing dependencies can requir
 
 ### Checks and packaging
 
-The browser test uses Chromium and the system `unzip` command.
+The full browser test uses Chromium and a POSIX `unzip` command (available by default on macOS and most Linux distributions).
 
 ```sh
 corepack pnpm exec playwright install chromium
@@ -54,16 +56,26 @@ corepack pnpm verify:preview
 
 The preview check verifies the static package. The full check also follows every guide link, inspects review downloads, and checks that the walkthrough makes zero external requests. Set `DEMO_ROOT` to a path to the extracted demo when running `node --test verify.test.mjs` to check that copy.
 
-From a clean Git commit, run `corepack pnpm package:demo` to create the archive, provenance, and checksums in `.artifacts/demo-package/`. Extract the archive in that directory and run `shasum -a 256 -c SHA256SUMS`.
+From a clean Git commit, run `corepack pnpm package:demo` to create the archive, provenance, and checksums in `.artifacts/demo-package/`. Extract the archive in that directory and verify the checksums (`shasum -a 256 -c SHA256SUMS` on macOS, or `sha256sum -c SHA256SUMS` on Linux).
+
+## Project structure
+
+- `index.html`, `styles.css`, `brand-tokens.css`, `app.js` — Editor shell, Warm Paper Studio styles, and application state/UI wiring.
+- `writer-engine.js` — Tiptap/ProseMirror rich-text editor setup and document conversion.
+- `guides.js` — Bundled sample guides, related-link catalog, asset metadata, and baseline revision example.
+- `article-health.js`, `asset-health.js`, `article-health-link-authority.js` — Local quality checks for headings, links, images, and preview freshness.
+- `revision-compare.js`, `article-package.js`, `review-bundle.js`, `image-handoff.js` — Diffing, JSON packaging, self-contained HTML review reports, and ZIP exports.
+- `section-editor/` — Reusable section pattern definitions and validation.
+- `build.mjs`, `demo/`, `scripts/package-demo.mjs`, `verify.test.mjs` — Offline bundling, local demo server, allowlist checks, archive packaging, and end-to-end Playwright verification.
 
 ## Contributing
 
-Bug reports and small fixes are welcome. For a bug, open a GitHub issue with your browser and version, the steps you took, and what happened. For a small fix, open a pull request and include the result of `corepack pnpm verify`. Open an issue before starting a larger feature so we can discuss the scope.
+Bug reports and small fixes are welcome. For a bug, open a GitHub issue with your browser and version, the steps you took, and what happened. For a small fix, open a pull request and include the result of `corepack pnpm verify`. Open an issue before starting a larger feature so we can discuss the scope. See [CHANGELOG.md](CHANGELOG.md) for release notes and [SECURITY.md](SECURITY.md) for reporting security issues.
 
 Edit `guides.js` to update the guides, comparison example, picker, routes, and related links together. The toolbar image was captured from this edition in Chromium at a 1440 × 960 viewport. Update its dimensions and byte count if you recapture it. Keep the file list in `build.mjs` and [the package allowlist](demo/package-allowlist.json) in sync.
 
 ## License and branding
 
-The Article Forge code is available under the [MIT License](LICENSE). The bundled dependencies and Mulish font keep their respective terms. See [third-party notices](NOTICES.txt) and the [Mulish font license](assets/mulish-OFL.txt). Review the notices when dependencies change.
+The Article Forge code is available under the [MIT License](LICENSE). The bundled dependencies and Atkinson Hyperlegible Next font keep their respective terms. See [third-party notices](NOTICES.txt) and the [Atkinson Hyperlegible Next font license](assets/atkinson-hyperlegible-next-OFL.txt). Review the notices when dependencies change.
 
 You may redistribute the Article Forge name, logo, and wordmark as bundled with an unmodified copy of the portable demo. Use your own branding when you distribute a modified version or present a fork as a separate project.

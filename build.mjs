@@ -40,11 +40,15 @@ for (const f of [
   await copyFile(f, out + "/" + f);
 for (const f of ["serve.mjs", "README.txt"])
   await copyFile("demo/" + f, out + "/" + f);
-const font = "node_modules/@fontsource-variable/mulish/";
-await copyFile(font + "LICENSE", out + "/assets/mulish-OFL.txt");
+const font = "node_modules/@fontsource-variable/atkinson-hyperlegible-next/";
+await copyFile(font + "LICENSE", out + "/assets/atkinson-hyperlegible-next-OFL.txt");
 await copyFile(
-  font + "files/mulish-latin-wght-normal.woff2",
-  out + "/assets/mulish-latin-wght-normal.woff2",
+  font + "files/atkinson-hyperlegible-next-latin-wght-normal.woff2",
+  out + "/assets/atkinson-hyperlegible-next-latin-wght-normal.woff2",
+);
+await copyFile(
+  font + "files/atkinson-hyperlegible-next-latin-wght-italic.woff2",
+  out + "/assets/atkinson-hyperlegible-next-latin-wght-italic.woff2",
 );
 const authority = createArticleHealthLinkAuthority({
   rewrites: ["/", ...paths].map((source) => ({ source })),
@@ -52,6 +56,7 @@ const authority = createArticleHealthLinkAuthority({
   coveredNamespaces: ["/"],
 });
 const png = await readFile("assets/toolbar.png");
+const { version: packageVersion } = JSON.parse(await readFile("package.json", "utf8"));
 let revision = "unversioned";
 try {
   revision = execFileSync("git", ["rev-parse", "HEAD"], {
@@ -74,6 +79,7 @@ const result = await build({
   legalComments: "inline",
   target: ["chrome120", "safari17"],
   define: {
+    __PACKAGE_VERSION__: JSON.stringify(packageVersion),
     __SOURCE_REVISION__: JSON.stringify(revision),
     __CATALOG_DIGEST__: JSON.stringify(digest),
     __TOOLBAR_PNG__: JSON.stringify(png.toString("base64")),
@@ -83,14 +89,15 @@ const result = await build({
 // Follow the actual browser bundle, including transitive packages and nested pnpm links.
 const roots = new Set();
 for (const input of Object.keys(result.metafile.inputs)) {
-  if (!input.includes("node_modules/")) continue;
-  const file = await realpath(input);
-  const parts = file.split("/node_modules/").at(-1).split("/");
+  if (!input.replaceAll("\\", "/").includes("node_modules/")) continue;
+  const file = (await realpath(input)).replaceAll("\\", "/");
+  const marker = "/node_modules/";
+  const markerIndex = file.lastIndexOf(marker);
+  if (markerIndex === -1) continue;
+  const parts = file.slice(markerIndex + marker.length).split("/");
   roots.add(
-    file.slice(
-      0,
-      file.lastIndexOf("/node_modules/") + "/node_modules/".length,
-    ) + parts.slice(0, parts[0].startsWith("@") ? 2 : 1).join("/"),
+    file.slice(0, markerIndex + marker.length) +
+      parts.slice(0, parts[0].startsWith("@") ? 2 : 1).join("/"),
   );
 }
 const notices = [];
@@ -117,7 +124,7 @@ await validateDemoAllowlist(
 );
 
 // Keep the notices in source distributions synchronized with shipped dependencies.
-for (const file of ["NOTICES.txt", "assets/mulish-OFL.txt"]) {
+for (const file of ["NOTICES.txt", "assets/atkinson-hyperlegible-next-OFL.txt"]) {
   if (!(await readFile(file)).equals(await readFile(out + "/" + file))) {
     throw Error("Review the generated notices and update " + file);
   }

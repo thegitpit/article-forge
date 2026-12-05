@@ -27,5 +27,3 @@ minimumReleaseAgeExclude:
   - '@tiptap/extensions@3.30.0'
   - '@tiptap/pm@3.30.0'
   - '@tiptap/starter-kit@3.30.0'
-onlyBuiltDependencies:
-  - esbuild
