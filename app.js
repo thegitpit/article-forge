@@ -1,6 +1,6 @@
 import { sectionExamples, guides, guideHTML, earlierRevision, related, catalog } from "./guides.js";
 import { createDraftSummary, writeDraftSummary, removeDraftSummary, readDraftSummary } from "./draft-summary.js";
-import { compileArticleHealth } from "./article-health.js";
+import { compileArticleHealth, EDITORIAL_HEALTH_CHECK_IDS } from "./article-health.js";
 import { compileAssetHealth, ASSET_HEALTH_SEVERITIES } from "./asset-health.js";
 import { ARTICLE_HEALTH_LINK_AUTHORITY } from "./article-health-link-authority.js";
 import {
@@ -65,6 +65,12 @@ import {
   writerLocalImageDragHasFiles,
 } from "./local-image-drop.js";
 import { closeHistory, undoDepth } from "@tiptap/pm/history";
+import {
+  IMPORTED_DRAFT_MAX_BYTES,
+  articleMarkdownFilename,
+  compileArticleMarkdown,
+  parseImportedDraftJSON,
+} from "./draft-portability.js";
 import {
   WRITER_RUNTIME_MODES,
   createDemoStorage,
@@ -173,6 +179,8 @@ import {
   const articlesDialog = document.querySelector("[data-articles-dialog]");
   const articlesResetConfirmation = document.querySelector("[data-reset-confirmation]");
   const articlesResetSaveState = document.querySelector("[data-reset-save-state]");
+  const articlesImportInput = document.querySelector("[data-import-draft-input]");
+  const articlesImportFeedback = document.querySelector("[data-import-feedback]");
   const reviewDialog = document.querySelector("[data-review-dialog]");
   const assetInspector = document.querySelector("[data-asset-inspector]");
   const assetInspectorImage = document.querySelector("[data-asset-inspector-image]");
@@ -3267,6 +3275,41 @@ import {
     showToast(`Downloaded ${filename}. Local review evidence only.`);
   };
 
+  const currentArticleMarkdown = () => compileArticleMarkdown({
+    title: currentTitle,
+    document: writerEditor?.getJSON() || null,
+    assets,
+  });
+
+  const copyMarkdownDraft = async () => {
+    const markdown = currentArticleMarkdown();
+    if (!markdown.trim()) {
+      showToast("Add content before copying Markdown.");
+      return;
+    }
+    const copied = await clipboardWrite(markdown);
+    showToast(
+      copied
+        ? "Copied Markdown to clipboard."
+        : "Could not copy Markdown in this browser.",
+    );
+  };
+
+  const downloadMarkdownDraft = () => {
+    const markdown = currentArticleMarkdown();
+    const filename = articleMarkdownFilename(currentTitle, currentDocumentId);
+    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    showToast(`Downloaded ${filename}`);
+  };
+
   const reviewBundleControl = document.createElement("button");
   reviewBundleControl.type = "button";
   reviewBundleControl.className = "quiet-button review-dialog__download";
@@ -3279,7 +3322,22 @@ import {
   reviewBundleCopy.append(reviewBundleLabel, reviewBundleHint);
   reviewBundleControl.append(reviewBundleCopy);
   reviewBundleControl.addEventListener("click", downloadReadableReviewBundle);
-  reviewDialog.querySelector("[data-review-downloads]").append(reviewBundleControl);
+  const markdownActions = document.createElement("div");
+  markdownActions.className = "review-dialog__markdown-actions";
+  const copyMarkdownControl = document.createElement("button");
+  copyMarkdownControl.type = "button";
+  copyMarkdownControl.className = "quiet-button";
+  copyMarkdownControl.dataset.markdownCopy = "";
+  copyMarkdownControl.textContent = "Copy Markdown";
+  copyMarkdownControl.addEventListener("click", copyMarkdownDraft);
+  const downloadMarkdownControl = document.createElement("button");
+  downloadMarkdownControl.type = "button";
+  downloadMarkdownControl.className = "quiet-button";
+  downloadMarkdownControl.dataset.markdownDownload = "";
+  downloadMarkdownControl.textContent = "Download Markdown (.md)";
+  downloadMarkdownControl.addEventListener("click", downloadMarkdownDraft);
+  markdownActions.append(copyMarkdownControl, downloadMarkdownControl);
+  reviewDialog.querySelector("[data-review-downloads]").append(reviewBundleControl, markdownActions);
   let reviewFilePreparation = 0;
   const prepareReviewFileControl = async () => {
     const request = ++reviewFilePreparation;
@@ -3803,7 +3861,28 @@ import {
     const retry = healthElement("button", "Check again", "quiet-button");
     retry.type = "button"; retry.dataset.healthRetry = "";
     retry.addEventListener("click", () => { healthPackageMemo = null; updateIssues(); drawerBody.querySelector("[data-health-retry]")?.focus(); });
-    drawerBody.replaceChildren(status, readiness, coverage, ...sections, notChecked, retry, announcement);
+    const standardTitles = {
+      "answer-first": "Answer first",
+      "key-takeaways": "Key takeaways",
+      "question-headings": "Question headings",
+      "richer-body-blocks": "Fewer richer blocks",
+      "media-proof": "Media earns space",
+      "relative-link-handoff": "Clean handoff",
+    };
+    const standards = healthElement("ol", undefined, "article-health__standards");
+    standards.dataset.healthStandards = "";
+    if (report.status !== "unavailable") {
+      for (const id of EDITORIAL_HEALTH_CHECK_IDS) {
+        const row = report.coverage.find((check) => check.check_id === id);
+        const ran = report.eligible_check_ids?.includes(id) && row?.verdict !== "unknown";
+        const statusWord = !ran ? "Needs a person" : row.verdict === "fail" ? "Suggestion" : "Met";
+        const item = healthElement("li", `${standardTitles[id]} — ${statusWord}`);
+        item.dataset.healthStandard = id;
+        item.dataset.healthStandardStatus = statusWord === "Needs a person" ? "needs-a-person" : statusWord === "Suggestion" ? "suggestion" : "met";
+        standards.append(item);
+      }
+    }
+    drawerBody.replaceChildren(status, readiness, coverage, standards, ...sections, notChecked, retry, announcement);
   };
   const showIssuesDrawer = () => {
     const report = flushIssues();
@@ -4097,8 +4176,92 @@ import {
     updateSaveState();
     captureDocumentState();
     if (articlesResetConfirmation) articlesResetConfirmation.hidden = true;
+    if (articlesImportFeedback) {
+      articlesImportFeedback.hidden = true;
+      articlesImportFeedback.textContent = "";
+    }
     articlesDialog.showModal();
   };
+
+  const hasStoredDraftFor = (documentId) => {
+    if (documentId === currentDocumentId && (hasSavedDraft || writerHasSavedDraft || hasSavedTitle)) return true;
+    const cached = documentStates.get(documentId);
+    if (cached && (cached.hasSavedDraft || cached.writerHasSavedDraft || cached.hasSavedTitle)) return true;
+    if (!demoStorage) return false;
+    try {
+      return Boolean(
+        demoStorage.getItem(writerStorageKey(documentId))
+        || demoStorage.getItem(storageKey(documentId))
+        || demoStorage.getItem(titleStorageKey(documentId)) !== null,
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  const showImportError = (message) => {
+    if (articlesImportFeedback) {
+      articlesImportFeedback.textContent = message;
+      articlesImportFeedback.hidden = false;
+    }
+    showToast(message);
+  };
+
+  const importDraftFromFile = async (file) => {
+    if (!file) return;
+    if (file.size > IMPORTED_DRAFT_MAX_BYTES) {
+      showImportError("This JSON file is larger than 2 MB and cannot be imported.");
+      return;
+    }
+    let rawText = "";
+    try {
+      rawText = await file.text();
+    } catch {
+      showImportError("Could not read that file in this browser.");
+      return;
+    }
+    const parsed = parseImportedDraftJSON(rawText);
+    if (!parsed.ok) {
+      showImportError(parsed.error);
+      return;
+    }
+    const targetDocumentId = parsed.documentId && articleConfigs[parsed.documentId]
+      ? parsed.documentId
+      : "scratch";
+    const targetLabel = articleConfigs[targetDocumentId]?.title || "Blank article";
+    if (hasStoredDraftFor(targetDocumentId)) {
+      const confirmed = window.confirm(
+        `Replace the saved draft in "${targetLabel}" with "${parsed.title || file.name}"?`,
+      );
+      if (!confirmed) return;
+    }
+    await switchDocument(targetDocumentId, { hydrateWriter: true });
+    if (parsed.title) {
+      currentTitle = parsed.title;
+      writerTitle.textContent = currentTitle;
+      articleTitle.textContent = currentTitle;
+      updateArticleChrome(targetDocumentId, currentTitle);
+    }
+    const hydratedImportedDoc = await hydrateLocalWriterDocument(parsed.document);
+    mountWriter(hydratedImportedDoc);
+    markDraft();
+    updateWriterToolbar();
+    updateWriterStats();
+    updatePreviewStaleness();
+    updateIssues();
+    pushHistory();
+    saveLocal({ announce: false });
+    captureDocumentState();
+    closeDrawer();
+    if (articlesDialog?.open) articlesDialog.close();
+    showToast(`Imported "${parsed.title || file.name}" into this browser.`);
+  };
+
+  articlesImportInput?.addEventListener("change", () => {
+    const file = articlesImportInput.files?.[0];
+    articlesImportInput.value = "";
+    if (file) void importDraftFromFile(file);
+  });
 
   const humanizeAssetName = (asset) => {
     const source = asset.title || asset.filename || "Untitled image";
@@ -7102,6 +7265,7 @@ import {
     if (action === "undo") undo();
     if (action === "redo") redo();
     if (action === "reset") resetLocal();
+    if (action === "import-draft") articlesImportInput?.click();
     if (action === "rename-title") toggleTitleRename();
     if (action === "insert-image") showAssetPicker();
     if (action === "insert-pattern") showPatternGallery();

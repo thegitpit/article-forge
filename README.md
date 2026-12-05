@@ -16,7 +16,7 @@ Article Forge is a browser-local editor for writing and reviewing help articles.
 - **Browser-local & offline-first**: Zero backend, zero accounts, zero external network requests (`connect-src 'none'`).
 - **Built-in Article Health**: Catches missing alt text, broken internal/anchor links, heading structure issues, and stale previews before you share.
 - **Revision Compare & checkpoints**: Inspect text, structure, and image changes against an earlier baseline or save your own local checkpoint.
-- **Local images & self-contained exports**: Drag and drop PNG, JPEG, WebP, or GIF images (stored locally in IndexedDB) and export an offline HTML review report, JSON checks, or a ZIP bundle with images.
+- **Portable Markdown & JSON round-trip**: Copy or download clean Markdown (`.md`), export an offline HTML review report or ZIP bundle with images, and import an exported draft JSON back into any browser.
 
 ## Try the portable demo
 
@@ -78,7 +78,7 @@ From a clean Git commit, run `corepack pnpm package:demo` to create the archive,
 - `writer-engine.js` — Tiptap/ProseMirror rich-text editor setup and document conversion.
 - `guides.js` — Bundled sample guides, related-link catalog, asset metadata, and baseline revision example.
 - `article-health.js`, `asset-health.js`, `article-health-link-authority.js` — Local quality checks for headings, links, images, and preview freshness.
-- `revision-compare.js`, `article-package.js`, `review-bundle.js`, `image-handoff.js` — Diffing, JSON packaging, self-contained HTML review reports, and ZIP exports.
+- `revision-compare.js`, `article-package.js`, `review-bundle.js`, `image-handoff.js`, `draft-portability.js` — Diffing, JSON packaging, self-contained HTML review reports, ZIP exports, Markdown export, and JSON draft import.
 - `section-editor/` — Reusable section pattern definitions and validation.
 - `build.mjs`, `demo/`, `scripts/package-demo.mjs`, `verify.test.mjs` — Offline bundling, local demo server, allowlist checks, archive packaging, and end-to-end Playwright verification.
 

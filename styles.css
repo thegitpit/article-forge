@@ -1521,6 +1521,17 @@ textarea:focus-visible,
   margin: 0 0 1.08rem;
 }
 
+.writer-document__body [data-template-guidance] {
+  color: #7a736c;
+  font-style: italic;
+}
+
+.writer-document__body [data-template-guidance]::before {
+  content: "Prompt. ";
+  font-style: normal;
+  font-weight: 700;
+}
+
 .writer-document__body h2,
 .writer-document__body h3 {
   color: #202d41;
@@ -5107,7 +5118,9 @@ textarea:focus-visible,
 
 .entry-dialog__footer {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
   margin-top: var(--space-4);
   border-top: 1px solid var(--line);
   padding-top: var(--space-3);
@@ -5158,8 +5171,16 @@ textarea:focus-visible,
 }
 
 .review-dialog__download {
+  width: 100%;
   min-height: 44px;
   text-align: left;
+}
+
+.review-dialog__markdown-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .review-dialog__download span {

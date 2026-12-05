@@ -9,6 +9,11 @@ import { guides, related, catalog } from "./guides.js";
 import { compileRelatedLinkFinder } from "./related-link-finder.js";
 import { compileArticlePackage } from "./article-package.js";
 import { compileLocalReviewData } from "./review-bundle.js";
+import {
+  articleMarkdownFilename,
+  compileArticleMarkdown,
+  parseImportedDraftJSON,
+} from "./draft-portability.js";
 import { validateDemoAllowlist } from "./scripts/package-demo.mjs";
 
 const root = resolve(process.env.DEMO_ROOT || "dist-demo");
@@ -103,6 +108,78 @@ test("Local review data keeps protected source payloads in the browser", () => {
   assert.ok(review.checks.source_blocks_preserved.length);
 });
 
+test("Markdown export and JSON draft import are safe and round-trip cleanly", () => {
+  const doc = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Read " },
+          { type: "text", text: "safe", marks: [{ type: "bold" }, { type: "link", attrs: { href: "/review" } }] },
+          { type: "text", text: " and " },
+          { type: "text", text: "unsafe", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] },
+        ],
+      },
+      { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Steps" }] },
+      {
+        type: "orderedList",
+        content: [
+          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "First step" }] }] },
+        ],
+      },
+      {
+        type: "patternBlock",
+        attrs: { patternType: "warning", message: "Copy your text first." },
+      },
+      {
+        type: "assetBlock",
+        attrs: { assetId: "toolbar", alt: "Toolbar screenshot", src: "blob:http://127.0.0.1/temp" },
+      },
+      {
+        type: "managedBlock",
+        attrs: { managedId: "m1", title: "Protected block", rawSource: "secret-raw-bytes" },
+      },
+      {
+        type: "paragraph",
+        attrs: { templateGuidance: true },
+        content: [{ type: "text", text: "Unreplaced guidance" }],
+      },
+    ],
+  };
+  const markdown = compileArticleMarkdown({
+    title: "Portability Guide",
+    document: doc,
+    assets: catalog.assets,
+  });
+  assert.match(markdown, /^# Portability Guide\n\n/);
+  assert.match(markdown, /\[(\*\*safe\*\*)\]\(\/review\)/);
+  assert.doesNotMatch(markdown, /javascript:/i);
+  assert.match(markdown, /## Steps\n\n1\. First step/);
+  assert.match(markdown, /> \*\*Warning:\*\* Copy your text first\./);
+  assert.match(markdown, /!\[Toolbar screenshot\]\(toolbar\.png\)/);
+  assert.match(markdown, /<!-- Protected block: Protected block -->/);
+  assert.doesNotMatch(markdown, /secret-raw-bytes|Unreplaced guidance/);
+  assert.equal(articleMarkdownFilename("Portability Guide"), "article-forge-portability-guide.md");
+
+  const exported = compileLocalReviewData(compileArticlePackage({
+    documentId: "existing",
+    title: "Portability Guide",
+    editorJSON: doc,
+  }));
+  const imported = parseImportedDraftJSON(JSON.stringify(exported));
+  assert.equal(imported.ok, true);
+  assert.equal(imported.title, "Portability Guide");
+  assert.equal(imported.documentId, "existing");
+  assert.doesNotMatch(JSON.stringify(imported.document), /blob:/);
+
+  const polluted = parseImportedDraftJSON('{"type":"doc","__proto__":{"polluted":true},"content":[{"type":"paragraph","content":[{"type":"text","text":"ok"}]}]}');
+  assert.equal(polluted.ok, true);
+  assert.equal(Object.hasOwn(polluted.document, "__proto__"), false);
+  assert.equal(parseImportedDraftJSON("{bad").ok, false);
+  assert.equal(parseImportedDraftJSON('{"hello":"world"}').ok, false);
+});
+
 test("Fresh browser walkthrough and exported files", async (t) => {
   await mkdir(output, { recursive: true });
   const server = createDemoServer();
@@ -185,6 +262,16 @@ test("Fresh browser walkthrough and exported files", async (t) => {
   await expect(drawer).toContainText(marker);
   await action("back-to-review");
   const html = await download("[data-review-bundle-download]", "review.html");
+  const mdPath = await download("[data-markdown-download]", "draft.md");
+  const mdText = await readFile(mdPath, "utf8");
+  assert.ok(mdText.startsWith(`# ${guides[0].title}\n\n`));
+  assert.ok(mdText.includes(marker));
+  assert.doesNotMatch(mdText, /storyblok|governed approval|write eligibility/i);
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  await click("[data-markdown-copy]");
+  await expect
+    .poll(() => p.evaluate(() => navigator.clipboard.readText()))
+    .toBe(mdText);
   const review = await ctx.newPage();
   await review.goto(pathToFileURL(html).href);
   for (const term of [
@@ -262,6 +349,16 @@ test("Fresh browser walkthrough and exported files", async (t) => {
   await action("reset");
   await p.reload();
   await expect(editor).toContainText(guides[0].lead);
+  await expect(editor).not.toContainText(marker);
+  await action("articles");
+  await p.locator("[data-import-draft-input]").setInputFiles(output + "/review-data.json");
+  await save();
+  await p.reload();
+  await expect(editor).toContainText(marker);
+  await action("articles");
+  p.once("dialog", (d) => d.accept());
+  await action("reset");
+  await p.reload();
   await expect(editor).not.toContainText(marker);
   await action("articles");
   await p.getByRole("button", { name: guides[1].title }).click();

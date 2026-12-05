@@ -431,7 +431,10 @@
           <strong>Draft reset</strong>
           <span data-reset-save-state>Current save state: Not saved.</span>
         </p>
+        <p class="entry-runtime-boundary" data-import-feedback hidden role="status" aria-live="polite"></p>
         <div class="entry-dialog__footer">
+          <input type="file" accept=".json,application/json" data-import-draft-input hidden />
+          <button class="quiet-button" type="button" data-action="import-draft">Import draft (.json)</button>
           <button class="quiet-button" type="button" data-action="reset">Reset current draft</button>
         </div>
       </form>
