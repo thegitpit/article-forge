@@ -162,47 +162,63 @@ export const persistableWriterDocumentJSON = (documentJSON) => {
   return visit(documentJSON);
 };
 
+let writerLocalImageDbPromise = null;
+
 const openWriterLocalImageDb = () => {
   if (typeof indexedDB === "undefined") {
     return Promise.reject(new Error("IndexedDB is unavailable."));
   }
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(WRITER_LOCAL_IMAGE_DB_NAME, 1);
-    request.onerror = () => reject(request.error || new Error("Unable to open local image storage."));
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(WRITER_LOCAL_IMAGE_STORE)) {
-        db.createObjectStore(WRITER_LOCAL_IMAGE_STORE, { keyPath: "contentHash" });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-  });
+  if (!writerLocalImageDbPromise) {
+    writerLocalImageDbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(WRITER_LOCAL_IMAGE_DB_NAME, 1);
+      request.onerror = () => reject(request.error || new Error("Unable to open local image storage."));
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(WRITER_LOCAL_IMAGE_STORE)) {
+          db.createObjectStore(WRITER_LOCAL_IMAGE_STORE, { keyPath: "contentHash" });
+        }
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => {
+          db.close();
+          writerLocalImageDbPromise = null;
+        };
+        resolve(db);
+      };
+    });
+    writerLocalImageDbPromise.catch(() => {
+      writerLocalImageDbPromise = null;
+    });
+  }
+  return writerLocalImageDbPromise;
+};
+
+const withWriterLocalImageDb = async (run) => {
+  try {
+    return await run(await openWriterLocalImageDb());
+  } catch (error) {
+    if (error?.name !== "InvalidStateError") throw error;
+    writerLocalImageDbPromise = null;
+    return run(await openWriterLocalImageDb());
+  }
 };
 
 export const putWriterLocalImageBytes = async (record) => {
-  const db = await openWriterLocalImageDb();
-  try {
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(WRITER_LOCAL_IMAGE_STORE, "readwrite");
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error || new Error("Unable to save the local image."));
-      tx.objectStore(WRITER_LOCAL_IMAGE_STORE).put(record);
-    });
-  } finally {
-    db.close();
-  }
+  await withWriterLocalImageDb((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction(WRITER_LOCAL_IMAGE_STORE, "readwrite");
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Unable to save the local image."));
+    tx.onabort = () => reject(tx.error || new Error("Unable to save the local image."));
+    tx.objectStore(WRITER_LOCAL_IMAGE_STORE).put(record);
+  }));
 };
 
-export const getWriterLocalImageBytes = async (contentHash) => {
-  const db = await openWriterLocalImageDb();
-  try {
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction(WRITER_LOCAL_IMAGE_STORE, "readonly");
-      tx.onerror = () => reject(tx.error || new Error("Unable to read the local image."));
-      const request = tx.objectStore(WRITER_LOCAL_IMAGE_STORE).get(contentHash);
-      request.onsuccess = () => resolve(request.result || null);
-    });
-  } finally {
-    db.close();
-  }
-};
+export const getWriterLocalImageBytes = async (contentHash) => withWriterLocalImageDb((db) => new Promise((resolve, reject) => {
+  const tx = db.transaction(WRITER_LOCAL_IMAGE_STORE, "readonly");
+  tx.onerror = () => reject(tx.error || new Error("Unable to read the local image."));
+  tx.onabort = () => reject(tx.error || new Error("Unable to read the local image."));
+  const request = tx.objectStore(WRITER_LOCAL_IMAGE_STORE).get(contentHash);
+  request.onsuccess = () => resolve(request.result || null);
+  request.onerror = () => reject(request.error || new Error("Unable to read the local image."));
+}));

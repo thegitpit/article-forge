@@ -206,7 +206,11 @@ import {
   const articleSettings = document.querySelector("[data-article-settings]");
   const articleSettingsButton = document.querySelector('[data-action="derived-details"]');
   const changelogUpdates = [{
-    version: ARTICLE_FORGE_PROTOTYPE_VERSION, title: "Security updates & workspace polish",
+    version: ARTICLE_FORGE_PROTOTYPE_VERSION, title: "Writing standards, article goals & Markdown",
+    summary: "See all six editorial standards in Review, switch Revision Compare views, start from five new article goals, export Markdown, and import draft JSON.",
+    label: "Release",
+  }, {
+    version: "0.34.3", title: "Security updates & workspace polish",
     summary: "Updated Tiptap and ProseMirror to patched versions, moved the local-storage notice to a dismissible top bar, and added subpath support for the live demo.",
     label: "Release",
   }, {

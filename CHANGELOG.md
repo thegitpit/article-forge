@@ -2,6 +2,21 @@
 
 All notable changes to Article Forge are documented in this file.
 
+## [0.35.0] - 2026-12-05
+
+### Added
+- **Editorial writing standards**: Review now displays all six writing standards in plain language with `Met`, `Suggestion`, and `Needs a person` statuses.
+- **Revision Compare display views**: Choose how revisions are presented in Revision Compare, remembered locally in the browser.
+- **Article goal templates**: Added five article goal templates in **Choose an article**, each with its own local draft slot, while keeping unreplaced template prompts hidden in Preview.
+- **Section kinds in HTML review reports**: Exported HTML review files now name each section kind, including sections that did not change.
+- **Markdown export & JSON draft import**: Copy or download clean Markdown (`.md`) from Review, and restore exported Article Forge review JSON or Tiptap JSON drafts from **Choose an article**.
+- Added `CONTRIBUTING.md`, a feature-request issue template, GitHub Discussions links, and `.github/dependabot.yml`.
+
+### Performance & Maintenance
+- Cached immutable revision baseline reads and reused writer snapshots during save and Article Health checks.
+- Reused IndexedDB connections with clean recovery for locally staged images.
+- Upgraded GitHub Actions workflows to native Node 24 action majors and `@playwright/test` to `1.65.2`.
+
 ## [0.34.3] - 2026-12-05
 
 ### Security

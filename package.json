@@ -1,6 +1,6 @@
 {
   "name": "article-forge-visual-editor-demo",
-  "version": "0.34.3",
+  "version": "0.35.0",
   "description": "A browser-local editor for writing and reviewing help articles.",
   "license": "MIT",
   "author": {
