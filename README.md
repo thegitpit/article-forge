@@ -1,10 +1,10 @@
+![Article Forge — Write and review help articles in your browser](docs/social-preview.png)
+
 # Article Forge
 
 **Chris Iacofano** · [minimus.digital](https://minimus.digital/)
 
 Article Forge is a browser-local editor for writing and reviewing help articles. Open a sample guide, make a change, preview it, and export a review bundle you can share. Drafts save in your browser.
-
-![Article Forge Writer workspace](docs/screenshot.png)
 
 ## Try the portable demo
 
@@ -22,6 +22,8 @@ The portable demo runs offline with Node.js 24. The walkthrough is tested in Chr
 ## Try it with a sample draft
 
 The editor opens **Create and save your first draft**. Change the opening paragraph, wait for **Saved in this browser**, and reload to see it persist. Open **Preview** to read the draft. In **Review**, try **Revision compare** against the earlier sample and download a review file.
+
+![Article Forge Writer workspace with Revision compare open](docs/revision-compare.png)
 
 **Choose an article** opens a blank draft, a how-to template, and two more guides.
 
