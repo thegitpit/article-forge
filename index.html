@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; connect-src 'none'; form-action 'none'; img-src 'self' data: blob:; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Writer · Article Forge</title>
+    <link rel="icon" href="assets/af-mark-square.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="brand-tokens.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+    <div class="concept-boundary" data-runtime-boundary data-runtime-mode="demo" data-preservation-banner role="note">Article Forge Help Center · Drafts stay in this browser. Publishing and collaboration are unavailable.</div>
+    </div>
+
+    <main class="app-shell">
+      <header class="af-topbar" data-writer-topbar aria-label="Article Forge document controls">
+        <span class="af-topbar__location" aria-label="Current workspace">Writer</span>
+
+        <div class="af-topbar__group af-topbar__group--centre">
+          <div class="surface-switch" role="group" aria-label="Article workspace">
+            <button class="is-active" type="button" data-surface="write" aria-pressed="true">Write</button>
+            <button type="button" data-surface="preview" data-preview-state="never_built" aria-pressed="false">
+              <span data-preview-action-label>Preview</span>
+              <span class="preview-stale-mark" data-preview-stale-mark hidden aria-hidden="true">Stale</span>
+            </button>
+          </div>
+          <button class="review-action" type="button" data-surface="review" aria-haspopup="dialog" aria-controls="article-review-dialog" aria-expanded="false" data-attention="0" aria-label="Review article" title="Review article">Review</button>
+            <span class="save-clock">
+            <span class="save-clock__now">Now</span>
+            <span class="save-state" data-save-state data-mobile-label="Not saved">Not saved</span>
+            <time class="save-clock__last" data-last-saved>Last saved: never</time>
+          </span>
+          <p class="review-ready-mark" data-review-ready-mark data-state="draft" hidden></p>
+        </div>
+
+        <div class="af-topbar__more" data-mobile-header-disclosure>
+          <button class="af-topbar__more-trigger" type="button" data-action="toggle-mobile-header" aria-expanded="true" aria-controls="article-forge-header-more" aria-label="Menu: Article Forge navigation and status">Menu</button>
+          <div class="af-topbar__more-panel" id="article-forge-header-more" data-mobile-header-panel>
+            <div class="af-topbar__group article-forge-header__primary">
+              <a class="article-forge-wordmark" href="/" aria-label="Article Forge Home" data-article-forge-wordmark data-surface-luminance="light">
+                <picture class="article-forge-wordmark__lockup" data-article-forge-lockup>
+                <img src="assets/af-lockup-320.png" sizes="192px" width="320" height="60" alt="" />
+                </picture>
+                <picture class="article-forge-wordmark__word" data-article-forge-word>
+                <img src="assets/af-wordmark-320.png" sizes="166px" width="320" height="54" alt="" />
+                </picture>
+                <picture class="article-forge-wordmark__mark" data-article-forge-mark>
+                <source type="image/svg+xml" srcset="assets/af-mark.svg" />
+                <img src="assets/af-mark-128.png" width="1032" height="477" alt="" />
+                </picture>
+              </a>
+              <button class="quiet-button" type="button" data-action="articles">← Choose an article</button>
+            </div>
+
+            <div class="af-topbar__group af-topbar__group--status">
+              <button class="quiet-button" type="button" data-action="refresh-preview" data-preview-only hidden>Refresh preview</button>
+              <div class="preview-switch" data-preview-only hidden role="group" aria-label="Preview width">
+                <button class="is-active" type="button" data-preview="desktop">Desktop</button>
+                <button type="button" data-preview="narrow">Narrow</button>
+              </div>
+              <div class="changelog-shell" data-changelog-shell>
+                <button
+                  class="changelog-trigger"
+                  type="button"
+                  data-action="toggle-changelog"
+                  aria-expanded="false"
+                  aria-controls="article-forge-changelog"
+                >
+                  <span class="changelog-trigger__spark" aria-hidden="true">✦</span>
+                  <span>What’s new</span>
+                  <span class="changelog-trigger__count" data-changelog-count></span>
+                </button>
+
+                <section
+                  class="changelog-popover"
+                  id="article-forge-changelog"
+                  data-changelog-popover
+                  data-release-baseline="0.5.2"
+                  role="dialog"
+                  aria-modal="false"
+                  aria-labelledby="changelog-title"
+                  hidden
+                >
+                  <header class="changelog-popover__hero">
+                    <div class="changelog-popover__topline">
+                      <span class="changelog-popover__eyebrow"><span aria-hidden="true"></span><span data-changelog-release-eyebrow>Local demo</span></span>
+                      <button type="button" data-action="close-changelog" aria-label="Close changelog">×</button>
+                    </div>
+                    <div class="changelog-popover__headline">
+                      <div>
+                        <h2 id="changelog-title">What’s new</h2>
+                        <p>Changes in this local edition.</p>
+                      </div>
+                    </div>
+                    <div class="changelog-popover__release-line">
+                      <span class="build-badge" data-changelog-build-identity></span>
+                      <span class="state-badge state-badge--available" data-changelog-release-state>Local demo</span>
+                    </div>
+                  </header>
+
+                  <div class="changelog-popover__body">
+                    <ol class="changelog-timeline" data-changelog-list></ol>
+
+                    <details class="changelog-disclosure" data-changelog-earlier>
+                      <summary data-changelog-earlier-label>Earlier updates</summary>
+                      <ol class="changelog-timeline" data-changelog-earlier-list aria-label="Earlier updates"></ol>
+
+                    </details>
+                  </div>
+
+                  <footer data-changelog-release-summary></footer>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <section class="mapping-receipt" data-mapping-receipt hidden aria-live="polite">
+          <span class="mapping-receipt__icon" data-mapping-icon data-mark="success" aria-hidden="true">✓</span>
+          <div>
+            <strong data-mapping-title>Preview updated</strong>
+            <p data-mapping-summary>Article preview is current.</p>
+            <details class="preview-support-legend" data-preview-support-legend hidden>
+              <summary data-preview-support-summary></summary>
+              <ul class="preview-support-legend__counts" data-preview-support-counts></ul>
+              <ul class="preview-support-legend__items" data-preview-support-items></ul>
+            </details>
+          </div>
+          <button class="quiet-button" type="button" data-action="dismiss-mapping">Dismiss</button>
+        </section>
+
+        <section class="writer-surface" data-writer-surface data-writer-local-image-drop="true" aria-label="Writer">
+          <aside class="writer-rail writer-rail--outline" aria-label="Outline">
+            <div class="writer-rail__sticky">
+              <h2>Outline</h2>
+              <nav class="writer-outline" data-writer-outline-links aria-label="Writer article outline"></nav>
+            </div>
+          </aside>
+
+
+          <div class="writer-document">
+            <header class="writer-document__header">
+              <div class="writer-document__context">
+                <p data-writer-breadcrumb>Article Forge › Help Center</p>
+                <button class="derived-note writer-document__settings" type="button" data-action="derived-details" aria-expanded="false" aria-controls="article-settings">Article settings <span aria-hidden="true">⌄</span></button>
+              </div>
+              <div class="article-settings" id="article-settings" data-article-settings role="region" aria-label="Article settings information" hidden>
+                <p>The local guides have fixed addresses. Renaming a draft changes its title in this browser.</p>
+                <p class="article-settings__note">Choose the article there. This browser’s draft stays in Article Forge.</p>
+              </div>
+              <p class="writer-document__kicker" data-writer-kicker>Help Center</p>
+              <div class="writer-title-row">
+                <h1 data-writer-title data-placeholder="Untitled article" contenteditable="false" aria-readonly="true" spellcheck="true">Create and save your first draft</h1>
+                <button class="writer-title-action" type="button" data-action="rename-title" aria-pressed="false">Rename</button>
+              </div>
+              <p class="writer-document__meta" data-writer-meta><span class="reading-time"><span class="reading-time__clock" aria-hidden="true"></span>Local guide</span><span>Article Forge</span></p>
+            </header>
+
+            <p class="writer-empty-prompt" data-writer-empty-prompt data-state="filled" hidden>Start with a sentence answering the reader's question, or add a section.</p>
+            <div class="writer-document__editor" data-writer-editor></div>
+
+            <footer class="writer-document__footer">
+              <span data-writer-stats>0 words</span>
+            </footer>
+          </div>
+
+          <aside class="writer-rail writer-rail--tools" aria-label="Editing tools">
+            <div class="writer-rail__sticky">
+              <p class="writer-rail__eyebrow">Insert &amp; format</p>
+              <h2>Editing tools</h2>
+              <div class="writer-toolbar-frame">
+              <button class="writer-toolbar-scroll" type="button" data-toolbar-scroll="back" aria-controls="writer-editing-tools" aria-label="Scroll to earlier editing tools" hidden><span aria-hidden="true">‹</span></button>
+              <div class="writer-toolbar" id="writer-editing-tools" data-writer-toolbar role="toolbar" aria-label="Document editing controls">
+                <div class="writer-toolbar__section writer-toolbar__section--insert">
+                  <span class="writer-toolbar__section-label" id="writer-insert-tools-label">Insert</span>
+                  <div class="writer-toolbar__group writer-toolbar__group--insert" data-toolbar-group="insert" role="group" aria-labelledby="writer-insert-tools-label">
+                    <button class="writer-toolbar__insert" type="button" data-action="insert-image" aria-label="Image: choose from the image gallery" aria-expanded="false" title="Image: choose from the image gallery">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"></rect><circle cx="7" cy="8" r="1.5"></circle><path d="m4.5 14 3.6-3.7 2.5 2.4 2.2-2.1 2.7 3.4"></path></svg>
+                      <span>Image</span>
+                    </button>
+                    <button class="writer-toolbar__insert" type="button" data-action="insert-pattern" aria-label="Section: add at the cursor" aria-expanded="false" title="Section: add at the cursor">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"></rect><rect x="11" y="3" width="6" height="6" rx="1"></rect><rect x="3" y="11" width="6" height="6" rx="1"></rect><rect x="11" y="11" width="6" height="6" rx="1"></rect></svg>
+                      <span>Section</span>
+                    </button>
+                    <button class="writer-toolbar__insert" type="button" data-action="find-related-links" aria-label="Links: find related Help Center links" aria-expanded="false" title="Links: find related Help Center links">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.2 12.8 6.7 14.3a3.3 3.3 0 0 1-4.7-4.7l2.6-2.6a3.3 3.3 0 0 1 4.7 0"></path><path d="m11.8 7.2 1.5-1.5A3.3 3.3 0 0 1 18 10.4L15.4 13a3.3 3.3 0 0 1-4.7 0"></path><path d="m7 13 6-6"></path></svg>
+                      <span>Links</span>
+                    </button>
+                  </div>
+                </div>
+              <div class="writer-toolbar__group writer-toolbar__group--history" data-toolbar-group="history" role="group" aria-label="History">
+                <button class="writer-toolbar__history" type="button" data-action="undo" aria-label="Undo last local change" aria-keyshortcuts="Control+Z Meta+Z" title="Undo last local change (Command or Control + Z)"><span aria-hidden="true">↶</span> Undo</button>
+                <button class="writer-toolbar__history" type="button" data-action="redo" aria-label="Redo last local change" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" title="Redo last local change (Shift + Command or Control + Z)"><span aria-hidden="true">↷</span> Redo</button>
+              </div>
+              <div class="writer-toolbar__group writer-toolbar__group--style" data-toolbar-group="style" role="group" aria-label="Text style">
+                <label>
+                  <span class="sr-only">Text style</span>
+                  <select data-writer-style aria-label="Writer text style" title="Change paragraph style">
+                    <option value="paragraph">Paragraph</option>
+                    <option value="heading-2">Heading 2</option>
+                    <option value="heading-3">Heading 3</option>
+                  </select>
+                </label>
+              </div>
+              <div class="writer-toolbar__group" data-toolbar-group="formatting" role="group" aria-label="Text formatting">
+                <button type="button" data-writer-command="bold" aria-label="Bold" aria-keyshortcuts="Control+B Meta+B" title="Bold (Command or Control + B)"><strong>B</strong></button>
+                <button type="button" data-writer-command="italic" aria-label="Italic" aria-keyshortcuts="Control+I Meta+I" title="Italic (Command or Control + I)"><em>I</em></button>
+                <button type="button" data-writer-command="underline" aria-label="Underline" aria-keyshortcuts="Control+U Meta+U" title="Underline (Command or Control + U)"><u>U</u></button>
+                <button type="button" data-writer-command="link" aria-label="Add link" aria-keyshortcuts="Control+K Meta+K" title="Add or edit link (Command or Control + K)">Link</button>
+                <button type="button" data-writer-command="clear-formatting" aria-label="Clear formatting" title="Remove text styling and use paragraph text">Clear formatting</button>
+                <button type="button" data-writer-command="comment" aria-label="Comment" title="Select words in the article before adding a comment." disabled>Comment</button>
+              </div>
+              <div class="writer-toolbar__group" data-toolbar-group="lists" role="group" aria-label="Lists">
+                <button type="button" data-writer-command="bullet-list" aria-label="Bullet list" title="Start or stop a bullet list">• List</button>
+                <button type="button" data-writer-command="ordered-list" aria-label="Numbered list" title="Start or stop a numbered list">1. List</button>
+              </div>
+            </div>
+              <button class="writer-toolbar-scroll" type="button" data-toolbar-scroll="forward" aria-controls="writer-editing-tools" aria-label="Scroll to more editing tools" hidden><span aria-hidden="true">›</span></button>
+            </div>
+            </div>
+          </aside>
+        </section>
+
+        <div class="page-frame" data-page-frame hidden data-preview-state="never_built">
+          <div class="preview-empty" data-preview-empty hidden>
+            <p><strong>No preview yet</strong></p>
+            <p>Use Refresh preview to build a Help Center-shaped rendering of this article.</p>
+          </div>
+          <div class="page-context">
+            <p class="breadcrumb" data-article-breadcrumb>Article Forge <span>›</span> Help Center</p>
+          </div>
+
+          <div class="article-heading">
+            <p class="article-kicker" data-article-kicker>Help Center</p>
+            <h1 data-article-title>Create and save your first draft</h1>
+            <p class="article-meta" data-article-meta><span class="reading-time"><span class="reading-time__clock" aria-hidden="true"></span>Local guide</span><span>Article Forge</span></p>
+          </div>
+
+          <div class="article-layout">
+            <aside class="jump-panel" aria-label="Article navigation">
+              <div class="jump-panel__heading">
+                <h2>Jump to</h2>
+                <button type="button" data-action="curate-jump" aria-expanded="false" hidden>Curate</button>
+              </div>
+              <nav data-jump-links></nav>
+              <div class="jump-curator" data-jump-curator hidden>
+                <p>Navigation follows article order. You may hide an entry or shorten its label.</p>
+                <div data-jump-curator-rows></div>
+              </div>
+            </aside>
+
+            <article class="article-canvas" data-article-canvas aria-label="Article preview">
+            </article>
+
+            <template data-article-template="new">
+              <p class="editable-copy lead-copy" contenteditable="true" data-template-guidance="">Help readers understand what this task accomplishes, when they should use it, and what they will need before they begin.</p>
+              <div class="section-drop-zone" data-drop-before="before-you-begin" aria-hidden="true"><span>Move section here</span></div>
+              <section class="article-section" data-section-id="before-you-begin">
+                <header class="section-heading-row"><button class="drag-handle" type="button" draggable="true" aria-label="Drag Before you begin section" title="Drag complete section">⠿</button><h2 class="editable-heading" id="before-you-begin" data-stable-anchor="before-you-begin" contenteditable="true">Before you begin</h2><div class="section-move-buttons"><button type="button" data-move-section="up" aria-label="Move section up">↑</button><button type="button" data-move-section="down" aria-label="Move section down">↓</button></div></header>
+                <div class="section-drag-summary" hidden>1 heading · 1 paragraph</div>
+                <div class="section-content"><p class="editable-copy" contenteditable="true" data-template-guidance="">Describe permissions, prerequisites, or information the reader should gather before starting.</p></div>
+              </section>
+              <div class="section-drop-zone" data-drop-before="complete-the-task" aria-hidden="true"><span>Move section here</span></div>
+              <section class="article-section" data-section-id="complete-the-task">
+                <header class="section-heading-row"><button class="drag-handle" type="button" draggable="true" aria-label="Drag Complete the task section" title="Drag complete section">⠿</button><h2 class="editable-heading" id="complete-the-task" data-stable-anchor="complete-the-task" contenteditable="true">Complete the task</h2><div class="section-move-buttons"><button type="button" data-move-section="up" aria-label="Move section up">↑</button><button type="button" data-move-section="down" aria-label="Move section down">↓</button></div></header>
+                <div class="section-drag-summary" hidden>1 heading · 3 steps</div>
+                <div class="section-content"><p class="editable-copy" contenteditable="true" data-template-guidance="" data-list-kind="ordered" data-list-group="template-steps" data-list-level="1">Open the area where the task begins.</p><p class="editable-copy" contenteditable="true" data-template-guidance="" data-list-kind="ordered" data-list-group="template-steps" data-list-level="1">Make the change and explain the decision the reader is making.</p><p class="editable-copy" contenteditable="true" data-template-guidance="" data-list-kind="ordered" data-list-group="template-steps" data-list-level="1">Save or confirm the result.</p></div>
+              </section>
+              <div class="section-drop-zone" data-drop-before="what-happens-next" aria-hidden="true"><span>Move section here</span></div>
+              <section class="article-section" data-section-id="what-happens-next">
+                <header class="section-heading-row"><button class="drag-handle" type="button" draggable="true" aria-label="Drag What happens next section" title="Drag complete section">⠿</button><h2 class="editable-heading" id="what-happens-next" data-stable-anchor="what-happens-next" contenteditable="true">What happens next</h2><div class="section-move-buttons"><button type="button" data-move-section="up" aria-label="Move section up">↑</button><button type="button" data-move-section="down" aria-label="Move section down">↓</button></div></header>
+                <div class="section-drag-summary" hidden>1 heading · 1 paragraph</div>
+                <div class="section-content"><p class="editable-copy" contenteditable="true" data-template-guidance="">Describe what changes, how the reader can verify success, and anything that is difficult to undo.</p></div>
+              </section>
+              <div class="section-drop-zone" data-drop-before="template-more-info" aria-hidden="true"><span>Move section here</span></div>
+              <section class="article-section" data-section-id="template-more-info">
+                <header class="section-heading-row"><button class="drag-handle" type="button" draggable="true" aria-label="Drag For more info section" title="Drag complete section">⠿</button><h2 class="editable-heading" id="template-more-info" data-stable-anchor="template-more-info" contenteditable="true">For more info</h2><div class="section-move-buttons"><button type="button" data-move-section="up" aria-label="Move section up">↑</button><button type="button" data-move-section="down" aria-label="Move section down">↓</button></div></header>
+                <div class="section-drag-summary" hidden>1 heading · 1 related link</div>
+                <div class="section-content"><p class="editable-copy" contenteditable="true" data-template-guidance="" data-list-kind="unordered" data-list-group="template-links" data-list-level="1">Add a related Help Center article.</p></div>
+              </section>
+              <div class="section-drop-zone section-drop-zone--end" data-drop-end="true" aria-hidden="true"><span>Move section here</span></div>
+            </template>
+
+            <template data-article-template="scratch">
+              <p class="editable-copy lead-copy" contenteditable="true"></p>
+            </template>
+          </div>
+        </div>
+
+        <aside class="focused-drawer" data-drawer hidden aria-label="Focused editor">
+          <header>
+            <div>
+              <button class="drawer-review-back" type="button" data-action="back-to-review" hidden>← Back to Review</button>
+              <span class="drawer-eyebrow" data-drawer-eyebrow>Insert</span>
+              <h2 data-drawer-title>Choose content</h2>
+            </div>
+            <button class="icon-button" type="button" data-action="close-drawer" aria-label="Close focused editor">×</button>
+          </header>
+          <div class="drawer-body" data-drawer-body></div>
+        </aside>
+      </section>
+    </main>
+
+    <div class="selection-toolbar" data-selection-toolbar hidden role="toolbar" aria-label="Text formatting">
+      <select data-format-block aria-label="Text style">
+        <option value="p">Paragraph</option>
+        <option value="h2">H2</option>
+        <option value="h3">H3</option>
+      </select>
+      <button type="button" data-command="bold" aria-label="Bold"><strong>B</strong></button>
+      <button type="button" data-command="italic" aria-label="Italic"><em>I</em></button>
+      <button type="button" data-command="createLink" aria-label="Add or edit link" title="Add or edit link (Command or Control + K)">Link</button>
+      <button type="button" data-command="insertUnorderedList" data-list-kind-control="unordered" aria-pressed="false">• List</button>
+      <button type="button" data-command="insertOrderedList" data-list-kind-control="ordered" aria-pressed="false">1. List</button>
+      <span class="list-level-controls" data-list-level-controls role="group" aria-label="Numbering level" hidden>
+        <span class="list-level-controls__label" aria-hidden="true">Level</span>
+        <button type="button" data-list-action="outdent" aria-label="Decrease list level" title="Move to the parent number (Shift+Tab)">Parent</button>
+        <button type="button" data-list-action="indent" aria-label="Increase list level" title="Create a sub-number (Tab)">Substep</button>
+      </span>
+      <button type="button" data-selection-action="comment">Comment</button>
+    </div>
+
+    <div class="link-editor" data-link-editor hidden role="dialog" aria-labelledby="link-editor-title">
+      <header>
+        <div>
+          <h2 id="link-editor-title" data-link-editor-title>Add link</h2>
+          <span data-link-selection></span>
+        </div>
+        <button type="button" data-link-action="cancel" aria-label="Close link editor">×</button>
+      </header>
+      <label>
+        Destination
+        <input type="text" data-link-destination inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… or /help-center-path" />
+      </label>
+      <p class="link-editor__error" data-link-error role="alert" hidden></p>
+      <div class="link-editor__actions">
+        <div>
+          <a data-link-open target="_blank" rel="noopener noreferrer" hidden>Open link</a>
+          <button type="button" data-link-action="remove" hidden>Remove</button>
+        </div>
+        <div>
+          <button type="button" data-link-action="cancel">Cancel</button>
+          <button type="button" class="link-editor__apply" data-link-action="apply">Apply</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="element-toolbar" data-image-toolbar hidden role="toolbar" aria-label="Image placement">
+      <button type="button" data-image-action="replace">Replace image</button>
+      <button type="button" data-image-action="alt" hidden>Alt text</button>
+      <button type="button" data-image-action="layout">Layout</button>
+      <button type="button" data-image-action="adjust">Crop &amp; focus</button>
+      <button type="button" data-image-action="remove">Remove</button>
+    </div>
+
+    <dialog class="managed-dialog" data-managed-dialog>
+      <form method="dialog">
+        <header>
+          <div>
+            <span class="managed-label">Protected content</span>
+            <h2>Describe a protected edit</h2>
+          </div>
+          <button class="icon-button" value="cancel" aria-label="Close">×</button>
+        </header>
+        <p>This content is managed outside basic editing. Article Forge can prepare the context, but you decide whether to send it.</p>
+        <dl>
+          <div><dt>Article</dt><dd>Create and save your first draft</dd></div>
+          <div><dt>Section</dt><dd>Saving your draft</dd></div>
+          <div><dt>Element</dt><dd>Managed block · protected</dd></div>
+        </dl>
+        <label>
+          What needs to change?
+          <textarea data-managed-note rows="4" placeholder="Describe the change you need."></textarea>
+        </label>
+        <div class="dialog-actions">
+          <button class="quiet-button" value="cancel">Cancel</button>
+          <button class="quiet-button" type="button" data-action="copy-context">Copy context</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="managed-dialog entry-dialog" data-articles-dialog>
+      <form method="dialog">
+        <header>
+          <div>
+            <h2>Choose an article</h2>
+          </div>
+          <button class="icon-button" value="cancel" aria-label="Close">×</button>
+        </header>
+        <p class="entry-runtime-boundary" data-runtime-boundary data-runtime-mode="demo" data-identity-state="no_identity">
+          <strong data-runtime-mode-label>Demo</strong>
+          <span data-runtime-identity-label>No identity</span>
+        </p>
+        <div class="entry-grid">
+          <article class="entry-card entry-card--public">
+            <span class="entry-card__eyebrow">Update existing</span>
+            <h3>Create and save your first draft</h3>
+            <div class="entry-card__meta">
+              <span data-draft-state="existing">Not saved</span>
+              <span>Local guide</span>
+            </div>
+            <button class="review-button" type="button" data-action="edit-existing-article">Update this article</button>
+          </article>
+          <article class="entry-card">
+            <span class="entry-card__eyebrow">Use a template</span>
+            <h3>How-to article</h3>
+            <div class="entry-card__meta">
+              <span data-draft-state="new">Not saved</span>
+              <span>4 sections</span>
+            </div>
+            <button class="primary-soft" type="button" data-action="create-from-template">Use template</button>
+          </article>
+          <article class="entry-card">
+            <span class="entry-card__eyebrow">Start from scratch</span>
+            <h3>Blank article</h3>
+            <div class="entry-card__meta">
+              <span data-draft-state="scratch">Not saved</span>
+              <span>Empty document</span>
+            </div>
+            <button class="primary-soft" type="button" data-action="create-from-scratch">Start writing</button>
+          </article>
+        </div>
+        <section><h3>More Article Forge guides</h3><div class="entry-grid" data-guide-choices></div></section>
+        <p class="entry-runtime-boundary" data-reset-confirmation hidden role="status" aria-live="polite">
+          <strong>Draft reset</strong>
+          <span data-reset-save-state>Current save state: Not saved.</span>
+        </p>
+        <div class="entry-dialog__footer">
+          <button class="quiet-button" type="button" data-action="reset">Reset current draft</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="managed-dialog review-dialog" id="article-review-dialog" data-review-dialog>
+      <form method="dialog">
+        <header>
+          <div>
+            <h2>Review status</h2>
+          </div>
+          <button class="icon-button" value="cancel" aria-label="Close">×</button>
+        </header>
+        <p class="review-dialog__save">Now · <span data-review-save-state>Not saved</span><br /><time data-last-saved>Last saved: never</time></p>
+        <section class="review-dialog__group" aria-labelledby="review-check-title">
+          <h3 id="review-check-title">Check this draft</h3>
+          <p class="review-dialog__group-note">Inspect this draft in the Writer; nothing is uploaded.</p>
+          <div class="review-dialog__paths">
+            <button type="button" data-action="issues">
+              <span><strong>Article health</strong><small data-review-health-secondary></small></span>
+              <span data-review-issues></span>
+            </button>
+            <button type="button" data-action="revision-compare">
+              <span><strong>Revision compare</strong><small data-review-revision-reference>Since the earlier guide</small></span>
+              <span aria-hidden="true">⇄</span>
+            </button>
+          </div>
+        </section>
+        <section class="review-dialog__group" aria-labelledby="review-people-title">
+          <h3 id="review-people-title">Notes and decisions</h3>
+          <p class="review-dialog__group-note">Keep comments and decisions with this draft.</p>
+          <div class="review-dialog__paths">
+            <button type="button" data-action="comments">
+              <span><strong>Comments &amp; suggestions</strong><small>Review open editorial feedback</small></span>
+              <span data-review-comments></span>
+            </button>
+            <button type="button" data-action="activity">
+              <span><strong>Activity &amp; decisions</strong><small>Keep the why with this draft</small></span>
+              <span data-review-activity></span>
+            </button>
+          </div>
+        </section>
+        <section class="review-dialog__group" aria-labelledby="review-download-title">
+          <h3 id="review-download-title">Take it out of the browser</h3>
+          <p class="review-dialog__group-note">Download a file to share yourself; nothing is uploaded.</p>
+          <div data-review-downloads></div>
+          <details class="review-dialog__technical">
+            <summary>Review data (JSON)</summary>
+            <p>Download draft content and review checks as JSON.</p>
+            <button class="quiet-button" type="button" data-action="export-package">Open export options</button>
+          </details>
+        </section>
+        <p class="review-dialog__ready-note" id="review-ready-note" data-review-ready-note></p>
+        <div class="dialog-actions">
+          <button class="quiet-button" value="cancel">Keep editing</button>
+          <button class="review-button" type="button" data-action="mark-ready" aria-describedby="review-ready-note">Ready for review</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="asset-inspector" data-asset-inspector aria-labelledby="asset-inspector-title">
+      <form method="dialog">
+        <header>
+          <div>
+            <span class="drawer-eyebrow">Image inspection</span>
+            <h2 id="asset-inspector-title" data-asset-inspector-title>Image</h2>
+          </div>
+          <button class="icon-button" value="cancel" aria-label="Close full-screen image inspection">×</button>
+        </header>
+        <div class="asset-inspector__body">
+          <figure>
+            <img data-asset-inspector-image alt="" />
+          </figure>
+          <aside>
+            <p class="asset-inspector__meta" data-asset-inspector-meta></p>
+            <p class="asset-inspector__alt" data-asset-inspector-alt></p>
+            <p class="asset-inspector__alt" data-asset-inspector-source-alt></p>
+            <div class="asset-inspector__tags" data-asset-inspector-tags aria-label="Image tags"></div>
+            <p class="asset-inspector__boundary" data-asset-inspector-boundary>This image is bundled with the guides.</p>
+            <div class="asset-inspector__links">
+              <a data-asset-inspector-original target="_blank" rel="noopener noreferrer">Open local image</a>
+            </div>
+          </aside>
+        </div>
+        <footer>
+          <button class="quiet-button" value="cancel">Back to gallery</button>
+          <button class="quiet-button" type="button" data-asset-alt-proposal>Copy alt proposal for review</button>
+          <button class="review-button" type="button" data-asset-inspector-use>Use image</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <div class="toast" data-toast hidden role="status" aria-live="polite"></div>
+  </body>
+</html>

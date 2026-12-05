@@ -1,0 +1,23 @@
+{
+  "schema_version": "article-forge-preservation-allowlist.v1",
+  "files": [
+    "LICENSE",
+    "NOTICES.txt",
+    "README.txt",
+    "app.js",
+    "assets/af-lockup-320.png",
+    "assets/af-mark-128.png",
+    "assets/af-mark-square.svg",
+    "assets/af-mark.svg",
+    "assets/af-wordmark-320.png",
+    "assets/mulish-OFL.txt",
+    "assets/mulish-latin-wght-normal.woff2",
+    "assets/toolbar.png",
+    "brand-tokens.css",
+    "index.html",
+    "robots.txt",
+    "routes.mjs",
+    "serve.mjs",
+    "styles.css"
+  ]
+}

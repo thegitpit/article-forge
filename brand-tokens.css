@@ -1,0 +1,30 @@
+/* Article Forge brand colors */
+:root {
+  /* Core */
+  --af-ink: #181d24;          /* wordmark "Article", the A of the mark          */
+  --af-orange: #fd5d04;       /* wordmark "Forge", the F of the mark            */
+  --af-steel: #86959d;
+
+  /* Reversed: use on --af-ink or any surface darker than ~#33 */
+  --af-ink-inverse: #e2e7eb;  /* what --af-ink becomes in the -on-dark artwork  */
+
+  /* Supporting surfaces */
+  --af-surface: #ffffff;
+  --af-surface-dark: #181d24;
+
+  /* Tints — derived, not measured; safe for washes and hover states */
+  --af-orange-soft: #fff1e8;
+  --af-ink-soft: #f2f4f6;
+}
+
+/*
+ * Contrast (WCAG 2.1, measured):
+ *   --af-ink      on #ffffff   16.93:1  AA + AAA, any text size
+ *   --af-orange   on #ffffff    3.11:1  large text / UI borders only — FAILS AA body text
+ *   --af-orange   on --af-ink   5.44:1  AA any text size
+ *   --af-ink-inverse on --af-ink 13.60:1 AA + AAA, any text size
+ *   --af-steel    on #ffffff    3.09:1  large text / UI only
+ *
+ * So: never set body copy in --af-orange on white. It is a display colour
+ * (headings >= 24px, >= 19px bold, icons, rules) at brand scale.
+ */
