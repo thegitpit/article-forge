@@ -16,12 +16,12 @@ Article Forge is a browser-local editor for writing and reviewing help articles.
 - **Browser-local & offline-first**: Zero backend, zero accounts, zero external network requests (`connect-src 'none'`).
 - **Built-in Article Health**: Catches missing alt text, broken internal/anchor links, heading structure issues, and stale previews before you share.
 - **Revision Compare & checkpoints**: Inspect text, structure, and image changes against an earlier baseline or save your own local checkpoint.
-- **Self-contained review exports**: Share an offline HTML review report, JSON checks, or a ZIP bundle with images.
+- **Local images & self-contained exports**: Drag and drop PNG, JPEG, WebP, or GIF images (stored locally in IndexedDB) and export an offline HTML review report, JSON checks, or a ZIP bundle with images.
 
 ## Try the portable demo
 
-1. Download the `article-forge-demo-*.tar.gz` archive from **Releases** on GitHub and extract it.
-2. Use Node.js 24 to start the demo from a terminal in the extracted folder.
+1. Download the `article-forge-demo-*.tar.gz` archive from [**Releases**](https://github.com/thegitpit/article-forge/releases) on GitHub and extract it.
+2. Use Node.js 24+ to start the demo from a terminal in the extracted folder.
 
    ```sh
    node serve.mjs
@@ -29,7 +29,7 @@ Article Forge is a browser-local editor for writing and reviewing help articles.
 
 3. Open [Article Forge](http://127.0.0.1:4173/) and keep the terminal running. Pass `--port <number>` (for example, `node serve.mjs --port 8080`) if port `4173` is already in use.
 
-The portable demo runs offline with Node.js 24. The walkthrough is tested in Chromium. You can also [build the demo from source](#build-from-source).
+The portable demo runs offline with Node.js 24+. The walkthrough is tested in Chromium. You can also [build the demo from source](#build-from-source).
 
 ## Try it with a sample draft
 
@@ -48,7 +48,7 @@ The HTML review report summarizes changes. The ZIP also includes draft data as J
 
 ## Build from source
 
-Use Node.js 24 and Corepack. Run these commands from the source folder.
+Use Node.js 24+ and Corepack. Run these commands from the source folder.
 
 ```sh
 corepack pnpm install --frozen-lockfile
@@ -84,9 +84,11 @@ From a clean Git commit, run `corepack pnpm package:demo` to create the archive,
 
 ## Contributing
 
-Bug reports and small fixes are welcome. For a bug, open a GitHub issue with your browser and version, the steps you took, and what happened. For a small fix, open a pull request and include the result of `corepack pnpm verify`. Open an issue before starting a larger feature so we can discuss the scope. See [CHANGELOG.md](CHANGELOG.md) for release notes and [SECURITY.md](SECURITY.md) for reporting security issues.
+Bug reports, ideas, and small fixes are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, verification checks, and repository conventions, or join [GitHub Discussions](https://github.com/thegitpit/article-forge/discussions) for questions and larger ideas.
 
-Edit `guides.js` to update the guides, comparison example, picker, routes, and related links together. The toolbar image was captured from this edition in Chromium at a 1440 × 960 viewport. Update its dimensions and byte count if you recapture it. Keep the file list in `build.mjs` and [the package allowlist](demo/package-allowlist.json) in sync.
+- [CHANGELOG.md](CHANGELOG.md) — release history
+- [SECURITY.md](SECURITY.md) — reporting security issues privately
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — community guidelines
 
 ## License and branding
 
