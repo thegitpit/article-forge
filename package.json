@@ -36,7 +36,7 @@
     "@tiptap/starter-kit": "3.35.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.61.1",
+    "@playwright/test": "1.65.2",
     "esbuild": "0.28.2"
   }
 }
