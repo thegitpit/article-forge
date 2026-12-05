@@ -43,7 +43,7 @@ const parseJSONValue = (value, fallback) => {
 
 export const ARTICLE_FORGE_CAPABILITIES = Object.freeze({
   schema_version: ARTICLE_FORGE_CAPABILITY_VERSION,
-  source_format: "tiptap-json@3.30.0",
+  source_format: "tiptap-json@3.35.1",
   target_contract: "storyblok-shaped-proposal",
   components: {
     body_text: {
@@ -978,7 +978,7 @@ export const compileArticlePackage = ({
     },
     document: {
       format: "tiptap-json",
-      editor_version: "3.30.0",
+      editor_version: "3.35.1",
       value: doc,
     },
     target_proposal: {

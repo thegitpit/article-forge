@@ -1,4 +1,4 @@
-@tiptap/core 3.30.0
+@tiptap/core 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -22,7 +22,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-blockquote 3.30.0
+@tiptap/extension-blockquote 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -46,7 +46,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-bold 3.30.0
+@tiptap/extension-bold 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -70,7 +70,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-code 3.30.0
+@tiptap/extension-code 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -94,7 +94,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-code-block 3.30.0
+@tiptap/extension-code-block 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -118,7 +118,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-document 3.30.0
+@tiptap/extension-document 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -142,7 +142,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-hard-break 3.30.0
+@tiptap/extension-hard-break 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -166,7 +166,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-heading 3.30.0
+@tiptap/extension-heading 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -190,7 +190,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-horizontal-rule 3.30.0
+@tiptap/extension-horizontal-rule 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -214,7 +214,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-italic 3.30.0
+@tiptap/extension-italic 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -238,7 +238,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-link 3.30.0
+@tiptap/extension-link 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -262,7 +262,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-list 3.30.0
+@tiptap/extension-list 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -286,7 +286,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-paragraph 3.30.0
+@tiptap/extension-paragraph 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -310,7 +310,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-strike 3.30.0
+@tiptap/extension-strike 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -334,7 +334,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-table 3.30.0
+@tiptap/extension-table 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -358,7 +358,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-text 3.30.0
+@tiptap/extension-text 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -382,7 +382,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extension-underline 3.30.0
+@tiptap/extension-underline 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -406,7 +406,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/extensions 3.30.0
+@tiptap/extensions 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -430,7 +430,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/pm 3.30.0
+@tiptap/pm 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -454,7 +454,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-@tiptap/starter-kit 3.30.0
+@tiptap/starter-kit 3.35.1
 MIT License
 
 Copyright (c) 2025, Tiptap GmbH
@@ -544,7 +544,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-prosemirror-dropcursor 1.8.3
+prosemirror-dropcursor 1.8.4
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -588,7 +588,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-prosemirror-history 1.5.0
+prosemirror-history 1.5.3
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -632,7 +632,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-prosemirror-model 1.25.11
+prosemirror-model 1.25.13
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -720,7 +720,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-prosemirror-transform 1.12.0
+prosemirror-transform 1.12.8
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -742,7 +742,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-prosemirror-view 1.42.2
+prosemirror-view 1.44.1
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
