@@ -1825,24 +1825,34 @@ const reviewManagedElement = (source) => {
 
 let mappedListCounter = 1;
 
+const isTemplateGuidance = (node) => Boolean(node?.hasAttribute?.("data-template-guidance"));
+
 const appendWriterListToReview = (list, target, assetById, level = 1, inheritedGroup = null) => {
   const kind = list.tagName === "OL" ? "ordered" : "unordered";
   const group = list.dataset.afListGroup || inheritedGroup || `mapped-list-${mappedListCounter++}`;
+  let appended = 0;
   [...list.children].filter((child) => child.matches("li")).forEach((listItem) => {
     const paragraphSource = [...listItem.children].find((child) => child.matches("p"));
-    const paragraph = editableParagraph(paragraphSource || listItem);
-    paragraph.dataset.listKind = kind;
-    paragraph.dataset.listGroup = group;
-    paragraph.dataset.listLevel = String(Math.max(1, Math.min(3, level)));
-    target.append(paragraph);
+    const guidanceItem = isTemplateGuidance(paragraphSource) || (!paragraphSource && isTemplateGuidance(listItem));
+    const extras = [...listItem.children].filter((child) => child !== paragraphSource);
+    if (guidanceItem && extras.length === 0) return;
+    if (!guidanceItem) {
+      const paragraph = editableParagraph(paragraphSource || listItem);
+      paragraph.dataset.listKind = kind;
+      paragraph.dataset.listGroup = group;
+      paragraph.dataset.listLevel = String(Math.max(1, Math.min(3, level)));
+      target.append(paragraph);
+      appended += 1;
+    }
     [...listItem.children].forEach((child) => {
       if (child === paragraphSource) return;
       if (child.matches("figure[data-af-asset]")) target.append(reviewAssetElement(child, assetById));
       else if (child.matches("aside[data-af-pattern]")) target.append(reviewPatternElement(child));
       else if (child.matches("div[data-af-managed]")) target.append(reviewManagedElement(child));
-      else if (child.matches("ol, ul")) appendWriterListToReview(child, target, assetById, level + 1, group);
+      else if (child.matches("ol, ul")) appended += appendWriterListToReview(child, target, assetById, level + 1, group);
     });
   });
+  return appended;
 };
 
 const sectionFromHeading = (heading) => {
@@ -1909,6 +1919,7 @@ const sectionFromHeading = (heading) => {
 
 const appendWriterNodeToReview = (node, target, assetById, stats) => {
   if (node.matches("p")) {
+    if (isTemplateGuidance(node)) return;
     target.append(editableParagraph(node));
     stats.textBlocks += 1;
     return;
@@ -1923,8 +1934,7 @@ const appendWriterNodeToReview = (node, target, assetById, stats) => {
     return;
   }
   if (node.matches("ol, ul")) {
-    appendWriterListToReview(node, target, assetById);
-    stats.lists += 1;
+    if (appendWriterListToReview(node, target, assetById) > 0) stats.lists += 1;
     return;
   }
   if (node.matches("figure[data-af-asset]")) {

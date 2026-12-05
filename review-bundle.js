@@ -1,5 +1,6 @@
 import { articlePackageFilename, contentFingerprint, safeLinkDestination } from "./article-package.js";
 import { ARTICLE_FORGE_ARTICLE_HEALTH_VERSION, ARTICLE_HEALTH_GROUP_IDS, ARTICLE_HEALTH_SEVERITIES } from "./article-health.js";
+import { canonicalPatternType, patternTypeLabel } from "./section-editor/pattern-definitions.js";
 import { ARTICLE_FORGE_ASSET_HEALTH_VERSION, ASSET_HEALTH_SEVERITIES } from "./asset-health.js";
 import { ARTICLE_FORGE_REVISION_COMPARE_VERSION } from "./revision-compare.js";
 import { ARTICLE_FORGE_PROTOTYPE_VERSION } from "./version.js";
@@ -158,9 +159,21 @@ const packageImages = (articlePackage, imageAssets, assetRows) => {
 // A presentation projection, not another health/comparison compiler. In particular,
 // never traverse the article document or serialize a raw report: comparison source_id
 // is a browser storage key, and runtime/session metadata has no place in an export.
+// Built by the caller from the current document. The compiler stores this list and does not walk the article.
+export const sectionKindsFromContent = (content) => list(content).flatMap((node) => {
+  if (node?.type === "patternBlock") {
+    return [patternTypeLabel(canonicalPatternType(String(node.attrs?.patternType || "note")))];
+  }
+  if ((node?.type === "orderedList" || node?.type === "bulletList") && node.attrs?.sourceGroup) {
+    return [node.type === "orderedList" ? "Steps" : "Bullets"];
+  }
+  return [];
+});
+
 export const compileReviewBundle = ({
   articlePackage = null, articleHealth = null, assetHealth = null, comparison = null,
   previewState = null, catalog = null, title = null, generatedAt = null, imageAssets = [], openComments = 0,
+  sectionKinds = [],
 } = {}) => {
   const healthAvailable = Boolean(articleHealth && articleHealth.status !== "unavailable"
     && Array.isArray(articleHealth.findings) && Array.isArray(articleHealth.coverage));
@@ -190,7 +203,11 @@ export const compileReviewBundle = ({
         subject: fields(finding.subject, ["path", "excerpt"]),
       })),
       coverage: list(articleHealth?.coverage).map((check) => fields(check, ["check_id", "group", "verdict", "reason"])),
+      eligible_check_ids: Array.isArray(articleHealth?.eligible_check_ids)
+        ? articleHealth.eligible_check_ids.filter((id) => typeof id === "string")
+        : null,
     },
+    section_kinds: list(sectionKinds).filter((label) => typeof label === "string"),
     comparison: comparison ? {
       ...fields(comparison, ["status", "unavailable_reason"]),
       baseline: {
@@ -240,10 +257,17 @@ const escapeHTML = (value) => String(value ?? "unknown").replace(/[&<>"']/gu, (c
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[character]);
 const badge = (value) => {
-  const tone = ["pass", "clear"].includes(value) ? "pass"
+  const tone = value === "Needs a person" ? "attention"
+    : ["pass", "clear"].includes(value) ? "pass"
     : ["fail", "blocked", "blocker"].includes(value) ? "fail"
       : ["warning", "review", "suggestion", "info"].includes(value) ? "attention" : "unknown";
   return `<span class="badge ${tone}">${escapeHTML(value)}</span>`;
+};
+const coverageBadge = (check, eligibleIds) => {
+  const skipped = check?.verdict === "pass"
+    && Array.isArray(eligibleIds)
+    && !eligibleIds.includes(check.check_id);
+  return badge(skipped ? "Needs a person" : check?.verdict);
 };
 const unknown = (reason) => `<p class="notice unknown">${badge("unknown")} ${escapeHTML(reason)}</p>`;
 const valueHTML = (value, isLink = false) => {
@@ -418,6 +442,14 @@ const imagesHTML = (images, { mode, stagedImages }) => {
   }).join("") || "<p>No images recorded for this draft.</p>";
 };
 
+const sectionKindsHTML = (kinds) => {
+  const labels = list(kinds).filter((label) => typeof label === "string" && label);
+  const body = labels.length
+    ? `<ul>${labels.map((label) => `<li>${escapeHTML(label)}</li>`).join("")}</ul>`
+    : "<p>There are no section patterns.</p>";
+  return `<section id="section-kinds"><h2>Section kinds</h2>${body}</section>`;
+};
+
 export const renderReviewBundle = (bundle, { mode = "production", stagedImages = new Map() } = {}) => {
   const health = bundle.article_health;
   const gate = bundle.review_readiness;
@@ -442,12 +474,13 @@ export const renderReviewBundle = (bundle, { mode = "production", stagedImages =
 
 <p>This report captures findings and checks that were unavailable when it was downloaded.</p></header>
 <section id="comparison"><h2>What changed</h2>${comparisonHTML(bundle.comparison, list(bundle.images))}</section>
+${sectionKindsHTML(bundle.section_kinds)}
 <section id="images"><h2>Images</h2>${imagesHTML(list(bundle.images), { mode, stagedImages })}</section>
 <section id="article-health"><h2>Article Health</h2>${articleHealthHTML(health, truth)}</section>
 <section id="asset-health"><h2>Asset Health</h2>${assetHealthHTML(bundle)}</section>
 <section id="freshness"><h2>Preview freshness</h2>${freshnessHTML(bundle)}</section>
 <section id="coverage"><h2>Recorded rationale</h2>${!health.available ? unknown(`Article Health unavailable: ${health.unavailable_reason} Coverage is incomplete; unknown is not pass.`) : ""}
-${health.coverage.length ? `<table><thead><tr><th>Check / group</th><th>Verdict</th><th>Recorded reason</th></tr></thead><tbody>${health.coverage.map((check) => `<tr><th scope="row">${escapeHTML(check.check_id)}<br><small>${escapeHTML(check.group)}</small></th><td>${badge(check.verdict)}</td><td>${escapeHTML(check.reason ?? "No reason recorded.")}</td></tr>`).join("")}</tbody></table>` : unknown("No coverage checks were recorded.")}</section>
+${health.coverage.length ? `<table><thead><tr><th>Check / group</th><th>Verdict</th><th>Recorded reason</th></tr></thead><tbody>${health.coverage.map((check) => `<tr><th scope="row">${escapeHTML(check.check_id)}<br><small>${escapeHTML(check.group)}</small></th><td>${coverageBadge(check, health.eligible_check_ids)}</td><td>${escapeHTML(check.reason ?? "No reason recorded.")}</td></tr>`).join("")}</tbody></table>` : unknown("No coverage checks were recorded.")}</section>
 <section id="evidence"><h2>Evidence</h2>${definitionList([["Generated in this browser (UTC, minute)", bundle.generated_at], ["Article Forge version", bundle.prototype_version], ["Review file contract", bundle.schema_version], ...Object.entries(bundle.contracts)])}</section>
 <footer>Generated in Article Forge for offline review.</footer>
 </main></body></html>`;

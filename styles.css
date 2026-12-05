@@ -5426,6 +5426,43 @@ textarea:focus-visible,
   padding-top: var(--space-3);
 }
 
+.revision-compare__view {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.revision-compare__view span {
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.revision-compare__view select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  padding: var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.revision-change__beside {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.revision-change__role {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.revision-change s {
+  color: var(--muted);
+}
+
 .dialog-actions {
   display: flex;
   gap: var(--space-2);

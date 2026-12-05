@@ -13,6 +13,17 @@ const version = (value) => value === null || text(value, 120, 1) || (Number.isSa
 const GUIDE_DOCUMENT_IDS = new Set(guides.map((guide) => guide.id));
 const guideDocumentId = (value) => typeof value === "string" && GUIDE_DOCUMENT_IDS.has(value);
 
+// The how-to stays on `new`. The other five are article goals with their own addresses.
+export const TEMPLATE_DOCUMENT_IDS = Object.freeze([
+  "new",
+  "fix-a-problem",
+  "explain-an-idea",
+  "lay-out-the-details",
+  "get-someone-started",
+  "announce-a-change",
+]);
+const templateDocumentId = (value) => typeof value === "string" && TEMPLATE_DOCUMENT_IDS.includes(value);
+
 export const isDraftSummary = (value) => exactKeys(value,
   ["schema_version", "saved_at", "title", "start_kind", "article_health", "preview_state", "review_state", "section_instances"],
   ["source_article_id", "source_article_path", "document_id"])
@@ -20,7 +31,10 @@ export const isDraftSummary = (value) => exactKeys(value,
   && text(value.saved_at, 24) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u.test(value.saved_at)
   && Number.isFinite(Date.parse(value.saved_at)) && new Date(value.saved_at).toISOString() === value.saved_at
   && text(value.title, 240) && ["existing", "template", "blank"].includes(value.start_kind)
-  && (!Object.hasOwn(value, "document_id") || (value.start_kind === "existing" && guideDocumentId(value.document_id)))
+  && (!Object.hasOwn(value, "document_id") || (
+    (value.start_kind === "existing" && guideDocumentId(value.document_id))
+    || (value.start_kind === "template" && templateDocumentId(value.document_id))
+  ))
   && (!Object.hasOwn(value, "source_article_id") || text(value.source_article_id, 160, 1))
   && (!Object.hasOwn(value, "source_article_path") || (text(value.source_article_path, 2048, 1) && value.source_article_path.startsWith("/")))
   && exactKeys(value.article_health, ["blockers", "warnings", "coverage"])

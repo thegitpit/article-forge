@@ -1,5 +1,5 @@
 import { sectionExamples, guides, guideHTML, earlierRevision, related, catalog } from "./guides.js";
-import { createDraftSummary, writeDraftSummary, removeDraftSummary, readDraftSummary } from "./draft-summary.js";
+import { createDraftSummary, writeDraftSummary, removeDraftSummary, readDraftSummary, TEMPLATE_DOCUMENT_IDS } from "./draft-summary.js";
 import { compileArticleHealth, EDITORIAL_HEALTH_CHECK_IDS } from "./article-health.js";
 import { compileAssetHealth, ASSET_HEALTH_SEVERITIES } from "./asset-health.js";
 import { ARTICLE_HEALTH_LINK_AUTHORITY } from "./article-health-link-authority.js";
@@ -26,7 +26,7 @@ import {
 } from "./version.js";
 import {
   compileLocalReviewData, localReviewChecks, localReviewDataFilename, serializeLocalReviewJSON,
-  compileReviewBundle, renderReviewBundle, reviewBundleFilename, reviewBundleImageEntries,
+  compileReviewBundle, renderReviewBundle, reviewBundleFilename, reviewBundleImageEntries, sectionKindsFromContent,
   projectReviewTruth, reviewAttentionLabel, reviewFindingsLabel, reviewHandoffStatus,
 } from "./review-bundle.js";
 import {
@@ -305,6 +305,32 @@ import {
       baseHTML: scratchArticleTemplate?.innerHTML.trim() || "<p></p>",
     },
   };
+  for (const [id, title, kicker, sectionCount] of [
+    ["fix-a-problem", "Fix a problem", "Problem and fix", 4],
+    ["explain-an-idea", "Explain an idea", "Idea explainer", 4],
+    ["lay-out-the-details", "Lay out the details", "Reference details", 3],
+    ["get-someone-started", "Get someone started", "First session", 4],
+    ["announce-a-change", "Announce a change", "Change notice", 4],
+  ]) {
+    const template = document.querySelector(`[data-article-template="${id}"]`);
+    articleConfigs[id] = {
+      articleId: "",
+      canonicalPath: "",
+      category: "",
+      breadcrumb: "Article Forge › Draft article",
+      kicker,
+      title,
+      titlePlaceholder: "Untitled article",
+      meta: "Draft",
+      sectionCount,
+      source: {
+        kind: "prototype-template-draft",
+        storyblok_article_uid: null,
+        has_storyblok_envelope: false,
+      },
+      baseHTML: template?.innerHTML.trim() || "",
+    };
+  }
   for (const guide of guides) {
     articleConfigs[guide.id] = {
       articleId: guide.id, canonicalPath: guide.path, category: "guides",
@@ -676,14 +702,15 @@ import {
   const writerJSON = () => JSON.stringify(persistableWriterDocumentJSON(writerDocumentJSON()));
   const previewFingerprint = () => (writerEditor ? `${writerJSON()}\n${currentTitle}` : "");
 
-  const revisionEntryMode = (documentId) => documentId === "new" ? "template" : documentId;
-  const revisionSourceKind = (documentId) => documentId === "new"
+  const templateDocument = (documentId) => TEMPLATE_DOCUMENT_IDS.includes(documentId);
+  const revisionEntryMode = (documentId) => templateDocument(documentId) ? "template" : documentId;
+  const revisionSourceKind = (documentId) => templateDocument(documentId)
     ? "template_initial"
     : "imported_source";
   const revisionReferenceLabel = (selection = revisionBaselineSelection) => selection === "checkpoint" || currentDocumentId === "scratch"
     ? "Since your checkpoint"
-    : currentDocumentId === "new" ? "Since the initial template" : currentDocumentId === "existing" ? "Since the earlier guide" : "Since the starting guide";
-  const revisionSourceLabel = (documentId) => documentId === "new"
+    : templateDocument(currentDocumentId) ? "Since the initial template" : currentDocumentId === "existing" ? "Since the earlier guide" : "Since the starting guide";
+  const revisionSourceLabel = (documentId) => templateDocument(documentId)
     ? "Initial template"
     : documentId === "existing" ? "Earlier guide" : "Starting guide";
   const normalizedRevisionDocument = (documentValue) =>
@@ -1515,8 +1542,8 @@ import {
         const config = articleConfigs[currentDocumentId];
         writeDraftSummary(draftSummaryStorage, createDraftSummary({
           savedAt, title: currentTitle,
-          startKind: currentDocumentId === "new" ? "template" : currentDocumentId === "scratch" ? "blank" : "existing",
-          ...(guides.some(g => g.id === currentDocumentId) ? { documentId: currentDocumentId } : {}),
+          startKind: templateDocument(currentDocumentId) ? "template" : currentDocumentId === "scratch" ? "blank" : "existing",
+          ...(templateDocument(currentDocumentId) || guides.some(g => g.id === currentDocumentId) ? { documentId: currentDocumentId } : {}),
           sourceArticleId: config.articleId, sourceArticlePath: config.canonicalPath,
           health, previewState: previewBuildState(), reviewState: workflow.reviewStatus,
           document: writerDocumentJSON(),
@@ -2477,7 +2504,7 @@ import {
     const immutableBaseline = readRevisionSnapshot(currentDocumentId, "baseline");
     return compileArticlePackage({
       documentId: currentDocumentId,
-      entryMode: currentDocumentId === "new" ? "template" : currentDocumentId,
+      entryMode: templateDocument(currentDocumentId) ? "template" : currentDocumentId,
       title: currentTitle,
       breadcrumb: config.breadcrumb,
       kicker: config.kicker,
@@ -3236,6 +3263,7 @@ import {
       openComments: openCommentCount(),
       assetHealth: readReport(assetHealthReport),
       comparison: readReport(() => revisionComparison().result),
+      sectionKinds: sectionKindsFromContent(writerDocumentJSON()?.content),
       previewState: readReport(() => ({ state: previewBuildState() })),
       catalog: {
         capturedAt: assetCatalog.capturedAt,
@@ -3931,7 +3959,60 @@ import {
     protected: "Protected content",
   })[category] || category;
 
-  const renderRevisionChange = (change, categoryLabel) => {
+  const revisionCompareViewKey = "af.demo.guides.revision-compare-view.v1";
+  const revisionCompareViews = [
+    ["change-list", "Change list"],
+    ["in-place", "Edits in place"],
+    ["new-words", "Only the new words"],
+    ["beside", "Current beside updated"],
+    ["hidden", "Changes hidden"],
+  ];
+  const readRevisionCompareView = () => {
+    try {
+      const value = window.localStorage?.getItem(revisionCompareViewKey);
+      return revisionCompareViews.some(([id]) => id === value) ? value : "change-list";
+    } catch {
+      return "change-list";
+    }
+  };
+  const writeRevisionCompareView = (value) => {
+    if (!revisionCompareViews.some(([id]) => id === value)) return;
+    try { window.localStorage?.setItem(revisionCompareViewKey, value); }
+    catch { /* The choice still applies until this page closes. */ }
+  };
+  const revisionParagraphTreatment = (change, view) => {
+    if (view === "change-list" || change.kind !== "changed" || change.unit !== "paragraph") return null;
+    const baseline = revisionValueLabel(change.excerpt.baseline);
+    const current = revisionValueLabel(change.excerpt.current);
+    if (view === "in-place") {
+      const line = document.createElement("p");
+      const struck = document.createElement("s");
+      struck.textContent = baseline;
+      line.append(struck, document.createTextNode(` ${current}`));
+      return line;
+    }
+    if (view === "new-words") {
+      const line = document.createElement("p");
+      line.textContent = current;
+      return line;
+    }
+    if (view === "beside") {
+      const stack = document.createElement("div");
+      stack.className = "revision-change__beside";
+      for (const [label, value] of [["Current", baseline], ["Updated", current]]) {
+        const line = document.createElement("p");
+        const name = document.createElement("span");
+        name.className = "revision-change__role";
+        name.textContent = label;
+        line.append(name, document.createTextNode(value));
+        stack.append(line);
+      }
+      return stack;
+    }
+    return null;
+  };
+
+  const renderRevisionChange = (change, categoryLabel, view = "change-list") => {
     const row = document.createElement("li");
     row.className = `revision-change revision-change--${change.kind}`;
     row.dataset.revisionChange = change.id;
@@ -3954,11 +4035,12 @@ import {
       accessibleDetails.push(moved.textContent);
       row.append(moved);
     }
+    const paragraphView = change.kind === "changed" && change.unit === "paragraph" && view !== "change-list";
     if (change.detail.length) {
       const details = document.createElement("dl");
       details.className = "revision-change__details";
       change.detail
-        .filter(({ field }) => field !== "section_block_count")
+        .filter(({ field }) => field !== "section_block_count" && !(paragraphView && field === "text"))
         .forEach(({ field, from, to }) => {
           const wrapper = document.createElement("div");
           const term = document.createElement("dt");
@@ -3971,7 +4053,11 @@ import {
         });
       if (details.childElementCount) row.append(details);
     }
-    if (change.kind === "changed" && change.unit === "paragraph") {
+    const treated = revisionParagraphTreatment(change, view);
+    if (treated) {
+      accessibleDetails.push(treated.textContent);
+      row.append(treated);
+    } else if (change.kind === "changed" && change.unit === "paragraph") {
       const edited = document.createElement("p");
       edited.textContent = `Text edited: ${revisionValueLabel(change.excerpt.baseline)} → ${revisionValueLabel(change.excerpt.current)}`;
       accessibleDetails.push(edited.textContent);
@@ -4040,6 +4126,28 @@ import {
       : revisionSummarySentence(result);
     content.push(status);
 
+    const view = readRevisionCompareView();
+    const viewControl = document.createElement("label");
+    viewControl.className = "revision-compare__view";
+    const viewLabel = document.createElement("span");
+    viewLabel.textContent = "Show changes";
+    const viewSelect = document.createElement("select");
+    viewSelect.dataset.revisionView = "";
+    viewSelect.setAttribute("aria-label", "Show changes");
+    for (const [id, label] of revisionCompareViews) {
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = label;
+      option.selected = id === view;
+      viewSelect.append(option);
+    }
+    viewSelect.addEventListener("change", () => {
+      writeRevisionCompareView(viewSelect.value);
+      renderRevisionCompare();
+    });
+    viewControl.append(viewLabel, viewSelect);
+    content.push(viewControl);
+
     if (result.baseline.source_drift) {
       const drift = document.createElement("p");
       drift.className = "revision-compare__drift";
@@ -4055,7 +4163,7 @@ import {
       content.push(captured);
     }
 
-    if (result.status === "changed") {
+    if (result.status === "changed" && view !== "hidden") {
       const protectedChanged = result.changes.some((change) =>
         change.protected && !change.position_only);
       if (protectedChanged) {
@@ -4077,6 +4185,7 @@ import {
           .forEach((change) => list.append(renderRevisionChange(
             change,
             revisionCategoryLabel(change.category),
+            view,
           )));
         disclosure.append(summary, list);
         content.push(disclosure);
@@ -4096,7 +4205,7 @@ import {
         result.changes
           .filter(({ category: id, position_only: positionOnly }) =>
             id === category.id && !positionOnly)
-          .forEach((change) => list.append(renderRevisionChange(change, category.label)));
+          .forEach((change) => list.append(renderRevisionChange(change, category.label, view)));
         section.append(heading, list);
         content.push(section);
       });
@@ -7071,7 +7180,11 @@ import {
     const restoreDocument = () => {
       if (currentDocumentId !== documentId) revisionBaselineSelection = documentId === "scratch" ? "checkpoint" : "baseline";
       currentDocumentId = documentId;
-      const route = guides.find(g => g.id === documentId)?.path || "/?draft=" + (documentId === "new" ? "template" : "blank");
+      const draftQuery = documentId === "new" ? "template"
+        : documentId === "scratch" ? "blank"
+          : templateDocument(documentId) ? documentId
+            : "blank";
+      const route = guides.find(g => g.id === documentId)?.path || `/?draft=${draftQuery}`;
       window.history.replaceState(null, "", appRoute(route));
       initialHTML = state.initialHTML;
       savedHTML = state.savedHTML;
@@ -7260,7 +7373,10 @@ import {
     if (action === "toggle-changelog") toggleChangelog();
     if (action === "close-changelog") closeChangelog({ restoreFocus: true });
     if (action === "edit-existing-article") switchDocument("existing");
-    if (action === "create-from-template") switchDocument("new");
+    if (action === "create-from-template") {
+      const documentId = event.target.closest("[data-action]")?.dataset.documentId;
+      switchDocument(templateDocument(documentId) ? documentId : "new");
+    }
     if (action === "create-from-scratch") switchDocument("scratch");
     if (action === "undo") undo();
     if (action === "redo") redo();
@@ -8158,11 +8274,12 @@ import {
     if (routeGuide) launchQuery.set("draft", routeGuide.id);
     const hasDraftTarget = launchQuery.has("draft");
     if (hasDraftTarget) {
-      const documentId = new Map([
-        ["existing", "existing"],
-        ["template", "new"],
-        ["blank", "scratch"],
-      ]).get(launchQuery.get("draft")) || routeGuide?.id;
+      const requestedDraft = launchQuery.get("draft");
+      const documentId = ({
+        existing: "existing",
+        template: "new",
+        blank: "scratch",
+      })[requestedDraft] || (templateDocument(requestedDraft) ? requestedDraft : routeGuide?.id);
       if (runtimeMode !== WRITER_RUNTIME_MODES.demo || !documentId) {
         openArticlesDialog();
         return;

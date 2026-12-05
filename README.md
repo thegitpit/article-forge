@@ -37,7 +37,7 @@ The editor opens **Create and save your first draft**. Change the opening paragr
 
 ![Article Forge Writer workspace with Revision compare open](docs/revision-compare.png)
 
-**Choose an article** opens a blank draft, a how-to template, and two more guides.
+**Choose an article** opens a blank draft, a how-to template, five article goals, and two more guides.
 
 - **Use reusable sections and Preview** walks through adding a warning and checking the layout.
 - **Check Article Health and export a review bundle** explains findings, checkpoints, and downloads.
