@@ -198,7 +198,11 @@ import {
   const articleSettings = document.querySelector("[data-article-settings]");
   const articleSettingsButton = document.querySelector('[data-action="derived-details"]');
   const changelogUpdates = [{
-    version: ARTICLE_FORGE_PROTOTYPE_VERSION, title: "Local review exports",
+    version: ARTICLE_FORGE_PROTOTYPE_VERSION, title: "Security updates & workspace polish",
+    summary: "Updated Tiptap and ProseMirror to patched versions, moved the local-storage notice to a dismissible top bar, and added subpath support for the live demo.",
+    label: "Release",
+  }, {
+    version: "0.34.2", title: "Local review exports",
     summary: "Download draft content and review checks as JSON, or bundle them with an HTML report and images.",
     label: "Review",
   }, {

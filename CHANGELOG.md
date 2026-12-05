@@ -2,6 +2,18 @@
 
 All notable changes to Article Forge are documented in this file.
 
+## [0.34.3] - 2026-12-05
+
+### Security
+- Updated `@tiptap/*` to `3.35.1` and `prosemirror-view` to `1.44.1` to resolve paste-handling XSS, Markdown attribute ReDoS, and `mergeAttributes` advisories.
+- Updated `esbuild` to `0.28.2` and synchronized `NOTICES.txt`.
+
+### Changed
+- Added subpath-aware routing and links for the live GitHub Pages demo (`https://thegitpit.github.io/article-forge/`).
+- Moved the browser-local notice into a slim, dismissible top bar so it no longer overlaps article text.
+- Polished UI labels (`Browser-local`, `Local section`), Preview’s **Edit this section** button styling, and Review comment status text.
+- Added automated tag-triggered GitHub Release packaging (`.github/workflows/release.yml`).
+
 ## [0.34.2] - 2026-12-05
 
 Initial public open-source release of Article Forge.

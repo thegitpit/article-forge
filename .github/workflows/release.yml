@@ -1,0 +1,94 @@
+name: Release portable demo
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Verify tag matches package.json version
+        run: |
+          node -e '
+            import { readFileSync } from "node:fs";
+            const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+            const expected = `v${version}`;
+            if (process.env.GITHUB_REF_NAME !== expected) {
+              throw new Error(`Tag ${process.env.GITHUB_REF_NAME} does not match package.json version ${expected}`);
+            }
+          '
+
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: corepack pnpm exec playwright install --with-deps chromium
+
+      - name: Run full verification suite
+        run: corepack pnpm verify
+
+      - name: Package portable demo and verify checksums
+        run: |
+          corepack pnpm package:demo
+          node -e '
+            import { readFileSync } from "node:fs";
+            const provenance = JSON.parse(readFileSync(".artifacts/demo-package/PROVENANCE.json", "utf8"));
+            if (provenance.git_dirty !== false) {
+              throw new Error("Refusing to publish release from a dirty working tree");
+            }
+          '
+          mkdir -p /tmp/verify-release
+          cp .artifacts/demo-package/* /tmp/verify-release/
+          (
+            cd /tmp/verify-release
+            tar -xzf article-forge-demo-*.tar.gz
+            sha256sum -c SHA256SUMS
+          )
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          node -e '
+            import { readFileSync, writeFileSync } from "node:fs";
+            const version = process.env.GITHUB_REF_NAME.replace(/^v/, "");
+            const changelog = readFileSync("CHANGELOG.md", "utf8");
+            const escaped = version.replaceAll(".", "\\.");
+            const match = changelog.match(new RegExp(`^## \\[${escaped}\\][^\\n]*\\n([\\s\\S]*?)(?=\\n## \\[|$(?![\\s\\S]))`, "m"));
+            const notes = match ? match[1].trim() : `Release ${process.env.GITHUB_REF_NAME}.`;
+            const footer = [
+              "",
+              "### Try the portable demo",
+              "1. Download and extract the `article-forge-demo-*.tar.gz` archive attached below.",
+              "2. Run `node serve.mjs` with Node.js 24+.",
+              "3. Open http://127.0.0.1:4173/ (or try the [live demo](https://thegitpit.github.io/article-forge/)).",
+              "",
+              "Checksums and build provenance are attached in `SHA256SUMS` and `PROVENANCE.json`.",
+            ].join("\n");
+            writeFileSync("/tmp/release-notes.md", `${notes}\n${footer}\n`);
+          '
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "Article Forge $GITHUB_REF_NAME" \
+            --notes-file /tmp/release-notes.md \
+            .artifacts/demo-package/article-forge-demo-*.tar.gz \
+            .artifacts/demo-package/SHA256SUMS \
+            .artifacts/demo-package/PROVENANCE.json
