@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "5.3.0",
-    "@tiptap/core": "3.30.0",
+    "@tiptap/core": "3.30.5",
     "@tiptap/extension-table": "3.30.0",
     "@tiptap/pm": "3.30.0",
     "@tiptap/starter-kit": "3.30.0"
