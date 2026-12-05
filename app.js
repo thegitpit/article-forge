@@ -699,8 +699,14 @@ import {
     return documentJSON;
   };
 
-  const writerJSON = () => JSON.stringify(persistableWriterDocumentJSON(writerDocumentJSON()));
+  const writerJSON = (documentJSON = writerDocumentJSON()) => JSON.stringify(persistableWriterDocumentJSON(documentJSON));
   const previewFingerprint = () => (writerEditor ? `${writerJSON()}\n${currentTitle}` : "");
+  const writerSnapshot = () => {
+    if (!writerEditor) return { documentJSON: null, serialized: null, fingerprint: "" };
+    const documentJSON = writerDocumentJSON();
+    const serialized = writerJSON(documentJSON);
+    return { documentJSON, serialized, fingerprint: `${serialized}\n${currentTitle}` };
+  };
 
   const templateDocument = (documentId) => TEMPLATE_DOCUMENT_IDS.includes(documentId);
   const revisionEntryMode = (documentId) => templateDocument(documentId) ? "template" : documentId;
@@ -753,6 +759,36 @@ import {
     };
   };
 
+  const revisionBaselineCache = new Map();
+  const invalidateRevisionBaselineCache = (documentId) => {
+    if (documentId) revisionBaselineCache.delete(documentId);
+    else revisionBaselineCache.clear();
+  };
+  // The stored baseline is immutable. Identity avoids serializing that document on every health pass.
+  const revisionSnapshotIdentity = (read) => {
+    const record = read?.record;
+    if (!record) return `unavailable:${read?.reason || "unknown"}:${read?.recordedVersion || ""}`;
+    return [
+      record.source_id || "",
+      record.captured_at || "",
+      record.source_kind || "",
+      record.immutable === true,
+      record.source_drift === true,
+      record.fixture_fingerprint || "",
+      record.title || "",
+      record.label || "",
+    ].join("\0");
+  };
+  const revisionBaselinePackageKey = (documentId, read) => {
+    const cached = revisionBaselineCache.get(documentId);
+    if (cached?.result === read) return cached.packageKey;
+    if (!read?.record) return `unavailable:${read?.reason || "unknown"}:${read?.recordedVersion || ""}`;
+    return contentFingerprint({
+      immutable: read.record.immutable,
+      document: read.record.document,
+    });
+  };
+
   const ensureRevisionBaseline = (documentId, documentValue, title) => {
     if (runtimeMode !== WRITER_RUNTIME_MODES.demo || documentId === "scratch" || !documentValue) {
       return false;
@@ -766,6 +802,7 @@ import {
         documentValue: documentId === "existing" ? earlierRevision(documentValue) : documentValue,
         title,
       })));
+      invalidateRevisionBaselineCache(documentId);
       revisionStorageUnavailable.delete(documentId);
       return true;
     } catch {
@@ -780,6 +817,10 @@ import {
     }
     if (!writerEditor) return { record: null, reason: "editor_unavailable" };
     const checkpoint = selection === "checkpoint";
+    if (!checkpoint) {
+      const cached = revisionBaselineCache.get(documentId);
+      if (cached) return cached.result;
+    }
     const key = checkpoint
       ? revisionCheckpointStorageKey(documentId)
       : revisionBaselineStorageKey(documentId);
@@ -829,7 +870,7 @@ import {
     } catch {
       return { record: null, reason: "corrupt_snapshot" };
     }
-    return {
+    const result = {
       record: {
         ...stored,
         source_id: key,
@@ -843,12 +884,28 @@ import {
       },
       reason: null,
     };
+    if (!checkpoint) {
+      revisionBaselineCache.set(documentId, {
+        result,
+        packageKey: contentFingerprint({
+          immutable: result.record.immutable,
+          document: result.record.document,
+        }),
+      });
+    }
+    return result;
   };
 
-  const revisionComparison = (selection = revisionBaselineSelection) => {
-    const baselineRead = readRevisionSnapshot(currentDocumentId, selection);
-    const protectedSourceBaseline = readRevisionSnapshot(currentDocumentId, "baseline");
-    const currentDocument = writerDocumentJSON();
+  const revisionComparison = (selection = revisionBaselineSelection, context = {}) => {
+    const baselineRead = context.baselineRead
+      ?? (selection === "baseline" ? context.immutableBaseline : null)
+      ?? readRevisionSnapshot(currentDocumentId, selection);
+    const protectedSourceBaseline = selection === "baseline"
+      ? baselineRead
+      : (context.immutableBaseline ?? readRevisionSnapshot(currentDocumentId, "baseline"));
+    const currentDocument = Object.hasOwn(context, "documentJSON")
+      ? context.documentJSON
+      : writerDocumentJSON();
     const config = articleConfigs[currentDocumentId];
     const result = compileRevisionComparison({
       baseline: baselineRead.record,
@@ -884,6 +941,7 @@ import {
         title: currentTitle,
         checkpoint: true,
       })));
+      invalidateRevisionBaselineCache(currentDocumentId);
       revisionStorageUnavailable.delete(currentDocumentId);
       revisionBaselineSelection = "checkpoint";
       showToast(existing ? "Checkpoint replaced" : "Checkpoint saved");
@@ -911,9 +969,9 @@ import {
     }
   };
 
-  const previewBuildState = () => {
+  const previewBuildState = (fingerprint = previewFingerprint()) => {
     if (!lastPreviewFingerprint) return "never_built";
-    return lastPreviewFingerprint === previewFingerprint() ? "current" : "stale";
+    return lastPreviewFingerprint === fingerprint ? "current" : "stale";
   };
 
   const previewSupportNames = {
@@ -1071,6 +1129,31 @@ import {
     }
   };
 
+  const currentWriterHeadingIndex = () => {
+    const selectionFrom = writerEditor.state.selection.from;
+    let headingIndex = 0;
+    let currentIndex = -1;
+    writerEditor.state.doc.descendants((node, pos) => {
+      if (node.type.name !== "heading" || (node.attrs.level !== 2 && node.attrs.level !== 3)) return;
+      if (pos <= selectionFrom) currentIndex = headingIndex;
+      headingIndex += 1;
+    });
+    return currentIndex;
+  };
+
+  const markWriterOutlineSelection = () => {
+    if (!writerOutlineLinks || !writerEditor) return;
+    const buttons = writerOutlineLinks.querySelectorAll("[data-writer-heading-index]");
+    if (!buttons.length) return;
+    const currentIndex = currentWriterHeadingIndex();
+    buttons.forEach((button, index) => {
+      const current = index === currentIndex;
+      button.dataset.state = current ? "current" : "idle";
+      if (current) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    });
+  };
+
   const updateWriterStats = () => {
     if (!writerStats || !writerEditor) return;
     const stats = writerDocumentStats(writerEditor);
@@ -1083,36 +1166,28 @@ import {
       emptyPrompt.hidden = !bodyEmpty;
       emptyPrompt.dataset.state = bodyEmpty ? "empty" : "filled";
     }
-    if (writerOutlineLinks) {
-      writerOutlineLinks.replaceChildren();
-      const headings = [...writerMount.querySelectorAll(".ProseMirror h2, .ProseMirror h3")];
-      if (!headings.length) {
-        const empty = document.createElement("p");
-        empty.className = "writer-outline__empty";
-        empty.dataset.state = "empty";
-        empty.textContent = "No sections yet.";
-        writerOutlineLinks.append(empty);
-        return;
-      }
-      const selectionFrom = writerEditor.state.selection.from;
-      let headingIndex = 0;
-      let currentIndex = -1;
-      writerEditor.state.doc.descendants((node, pos) => {
-        if (node.type.name !== "heading" || (node.attrs.level !== 2 && node.attrs.level !== 3)) return;
-        if (pos <= selectionFrom) currentIndex = headingIndex;
-        headingIndex += 1;
-      });
-      headings.forEach((heading, index) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.dataset.writerHeadingIndex = String(index);
-        button.dataset.level = heading.tagName === "H3" ? "3" : "2";
-        button.dataset.state = index === currentIndex ? "current" : "idle";
-        if (index === currentIndex) button.setAttribute("aria-current", "true");
-        button.textContent = heading.textContent.trim() || "Untitled section";
-        writerOutlineLinks.append(button);
-      });
+    if (!writerOutlineLinks) return;
+    writerOutlineLinks.replaceChildren();
+    const headings = [...writerMount.querySelectorAll(".ProseMirror h2, .ProseMirror h3")];
+    if (!headings.length) {
+      const empty = document.createElement("p");
+      empty.className = "writer-outline__empty";
+      empty.dataset.state = "empty";
+      empty.textContent = "No sections yet.";
+      writerOutlineLinks.append(empty);
+      return;
     }
+    const currentIndex = currentWriterHeadingIndex();
+    headings.forEach((heading, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.writerHeadingIndex = String(index);
+      button.dataset.level = heading.tagName === "H3" ? "3" : "2";
+      button.dataset.state = index === currentIndex ? "current" : "idle";
+      if (index === currentIndex) button.setAttribute("aria-current", "true");
+      button.textContent = heading.textContent.trim() || "Untitled section";
+      writerOutlineLinks.append(button);
+    });
   };
 
   const mountWriter = (content) => {
@@ -1139,7 +1214,7 @@ import {
       },
       onSelectionUpdate: () => {
         updateWriterToolbar();
-        updateWriterStats();
+        markWriterOutlineSelection();
         updateHistoryButtons();
       },
       onProtectedAttempt: () => showToast("This managed element is protected. Keep writing around it or copy a note about the change."),
@@ -1205,7 +1280,7 @@ import {
     });
   };
 
-  const updateSaveState = () => {
+  const updateSaveState = (known = {}) => {
     updateSaveClock();
     if (runtimeMode !== WRITER_RUNTIME_MODES.demo) {
       saveState.textContent = "Server save not connected";
@@ -1216,9 +1291,12 @@ import {
       });
       return;
     }
-    const workflowMatches = workflowJSON() === savedWorkflowJSON;
+    const workflowSerialized = Object.hasOwn(known, "workflowSerialized") ? known.workflowSerialized : workflowJSON();
+    const workflowMatches = workflowSerialized === savedWorkflowJSON;
     const isWriter = Boolean(writerEditor);
-    const current = isWriter ? writerJSON() : currentHTML();
+    const current = isWriter
+      ? (Object.hasOwn(known, "writerSerialized") ? known.writerSerialized : writerJSON())
+      : currentHTML();
     const saved = isWriter ? writerSavedJSON : savedHTML;
     const initial = isWriter ? writerInitialJSON : initialHTML;
     const savedDraftExists = (isWriter ? writerHasSavedDraft : hasSavedDraft) || hasSavedTitle;
@@ -1226,7 +1304,7 @@ import {
       saveState.textContent = "Saved in this browser";
       saveState.dataset.mobileLabel = "Saved";
       saveState.dataset.state = "saved";
-    } else if (!savedDraftExists && current === initial && workflowJSON() === initialWorkflowJSON && currentTitle === initialTitle) {
+    } else if (!savedDraftExists && current === initial && workflowSerialized === initialWorkflowJSON && currentTitle === initialTitle) {
       saveState.textContent = "Not saved";
       saveState.dataset.mobileLabel = "Not saved";
       saveState.dataset.state = "clean";
@@ -1514,14 +1592,16 @@ import {
       saveState.dataset.state = "server-boundary";
       return;
     }
-    const html = currentHTML();
+    const snapshot = writerEditor ? writerSnapshot() : null;
+    const workflowSerialized = workflowJSON();
     try {
       if (!demoStorage) throw new Error("Demo storage is unavailable.");
-      if (writerEditor) {
-        demoStorage.setItem(writerStorageKey(currentDocumentId), writerJSON());
-        writerSavedJSON = writerJSON();
+      if (snapshot) {
+        demoStorage.setItem(writerStorageKey(currentDocumentId), snapshot.serialized);
+        writerSavedJSON = snapshot.serialized;
         writerHasSavedDraft = true;
       } else {
+        const html = currentHTML();
         demoStorage.setItem(storageKey(currentDocumentId), html);
         savedHTML = html;
         hasSavedDraft = true;
@@ -1529,24 +1609,24 @@ import {
       demoStorage.setItem(titleStorageKey(currentDocumentId), currentTitle);
       savedTitle = currentTitle;
       hasSavedTitle = true;
-      demoStorage.setItem(workflowStorageKey(currentDocumentId), workflowJSON());
-      savedWorkflowJSON = workflowJSON();
+      demoStorage.setItem(workflowStorageKey(currentDocumentId), workflowSerialized);
+      savedWorkflowJSON = workflowSerialized;
       const savedAt = new Date().toISOString();
       savedTimes.set(currentDocumentId, savedAt);
-      updateSaveState();
+      updateSaveState({ writerSerialized: snapshot?.serialized, workflowSerialized });
       captureDocumentState();
       try {
         // Reuse only a completed check for this document; never flush pending health work.
-        const health = !healthReportDirty && healthPackageMemo?.key?.startsWith(`${currentDocumentId}\n${previewFingerprint()}\n`)
-          ? articleHealthReport() : null;
+        const health = !healthReportDirty && snapshot && healthPackageMemo?.key?.startsWith(`${currentDocumentId}\n${snapshot.fingerprint}\n`)
+          ? articleHealthReport(snapshot) : null;
         const config = articleConfigs[currentDocumentId];
         writeDraftSummary(draftSummaryStorage, createDraftSummary({
           savedAt, title: currentTitle,
           startKind: templateDocument(currentDocumentId) ? "template" : currentDocumentId === "scratch" ? "blank" : "existing",
           ...(templateDocument(currentDocumentId) || guides.some(g => g.id === currentDocumentId) ? { documentId: currentDocumentId } : {}),
           sourceArticleId: config.articleId, sourceArticlePath: config.canonicalPath,
-          health, previewState: previewBuildState(), reviewState: workflow.reviewStatus,
-          document: writerDocumentJSON(),
+          health, previewState: previewBuildState(snapshot?.fingerprint), reviewState: workflow.reviewStatus,
+          document: snapshot ? snapshot.documentJSON : writerDocumentJSON(),
           patternReceipts: !health || health.status === "unavailable" ? [] : healthPackageMemo?.value?.local_change_receipt?.pattern_instances || [],
         }));
       } catch { removeDraftSummary(draftSummaryStorage); }
@@ -1578,6 +1658,7 @@ import {
       // The reset still restores the in-memory fixture.
     }
     revisionBaselineSelection = currentDocumentId === "scratch" ? "checkpoint" : "baseline";
+    invalidateRevisionBaselineCache(currentDocumentId);
     hasSavedDraft = false;
     writerHasSavedDraft = false;
     hasSavedTitle = false;
@@ -1722,38 +1803,51 @@ import {
     healthCompileCount = 0;
     drawer.dataset.healthCompiles = "0";
   };
-  const articleHealthReport = () => {
+  const revisionSignalsFrom = (revision, articlePackage) => ({
+    baseline_available: revision.status !== "unavailable",
+    unavailable_reason: revision.unavailable_reason,
+    protected_source_drift: revision.baseline?.source_drift === true,
+    protected_source_present: Boolean(articlePackage?.local_change_receipt?.source_blocks_preserved?.length),
+  });
+  const articleHealthReport = (prepared = null) => {
     if (!writerEditor) return compileArticleHealth({ unavailableReason: "editor_unavailable" });
     try {
-      const fingerprint = previewFingerprint();
+      const { documentJSON, fingerprint } = prepared?.documentJSON ? prepared : writerSnapshot();
       const immutableBaseline = readRevisionSnapshot(currentDocumentId, "baseline");
-      const immutableBaselineKey = immutableBaseline.record
-        ? contentFingerprint({
-          immutable: immutableBaseline.record.immutable,
-          document: immutableBaseline.record.document,
-        })
-        : `unavailable:${immutableBaseline.reason || "unknown"}:${immutableBaseline.recordedVersion || ""}`;
+      const immutableBaselineKey = revisionBaselinePackageKey(currentDocumentId, immutableBaseline);
       const healthCountKey = `${currentDocumentId}\n${fingerprint}`;
       const packageKey = `${healthCountKey}\n${immutableBaselineKey}`;
       resetHealthCompileCount(healthCountKey);
       if (healthPackageMemo?.key !== packageKey) {
         healthCompileCount++;
-        healthPackageMemo = { key: packageKey, value: compileCurrentArticlePackage(), revision: revisionComparison() };
+        healthPackageMemo = {
+          key: packageKey,
+          value: compileCurrentArticlePackage(documentJSON, immutableBaseline),
+          revision: null,
+          baselineKey: null,
+        };
       } else healthMemoHits++;
+      const baseline = revisionBaselineSelection === "baseline"
+        ? immutableBaseline
+        : readRevisionSnapshot(currentDocumentId, revisionBaselineSelection);
+      const baselineKey = revisionBaselineSelection === "baseline"
+        ? revisionSnapshotIdentity(baseline)
+        : JSON.stringify(baseline);
+      if (healthPackageMemo.baselineKey !== baselineKey || !healthPackageMemo.revision) {
+        const revision = revisionComparison(revisionBaselineSelection, {
+          documentJSON,
+          immutableBaseline,
+          baselineRead: baseline,
+        });
+        healthPackageMemo.baselineKey = baselineKey;
+        healthPackageMemo.revision = revision;
+      }
       const revision = healthPackageMemo.revision.result;
       const signals = {
-        previewState: { state: previewBuildState(), built_fingerprint: lastPreviewFingerprint, current_fingerprint: fingerprint },
+        previewState: { state: previewBuildState(fingerprint), built_fingerprint: lastPreviewFingerprint, current_fingerprint: fingerprint },
         draftState: { save_state: saveState.dataset.state, has_unsaved_changes: ["dirty", "saving", "error"].includes(saveState.dataset.state), storage_available: Boolean(demoStorage) && saveState.dataset.state !== "error", review_status: workflow.reviewStatus, prototype_version: ARTICLE_FORGE_PROTOTYPE_VERSION },
-        revisionSignals: { baseline_available: revision.status !== "unavailable", unavailable_reason: revision.unavailable_reason, protected_source_drift: revision.baseline?.source_drift === true, protected_source_present: Boolean(healthPackageMemo.value.local_change_receipt?.source_blocks_preserved?.length) },
+        revisionSignals: revisionSignalsFrom(revision, healthPackageMemo.value),
       };
-      // Baseline changes can happen without document edits (checkpoint, restore).
-      const baseline = readRevisionSnapshot(currentDocumentId, revisionBaselineSelection);
-      const baselineKey = JSON.stringify(baseline);
-      if (healthPackageMemo.baselineKey !== baselineKey) {
-        healthPackageMemo.baselineKey = baselineKey;
-        healthPackageMemo.revision = revisionComparison();
-        signals.revisionSignals = { baseline_available: healthPackageMemo.revision.result.status !== "unavailable", unavailable_reason: healthPackageMemo.revision.result.unavailable_reason, protected_source_drift: healthPackageMemo.revision.result.baseline?.source_drift === true, protected_source_present: Boolean(healthPackageMemo.value.local_change_receipt?.source_blocks_preserved?.length) };
-      }
       const key = `${packageKey}\n${JSON.stringify(signals)}`;
       if (healthReportMemo?.key !== key) healthReportMemo = { key, value: compileArticleHealth({
         articlePackage: healthPackageMemo.value, ...signals, linkAuthority: ARTICLE_HEALTH_LINK_AUTHORITY,
@@ -1792,9 +1886,6 @@ import {
   const updateIssues = () => {
     healthReportDirty = true;
     cancelHealthCheck();
-    if (writerEditor) {
-      try { resetHealthCompileCount(`${currentDocumentId}\n${previewFingerprint()}`); } catch { /* The flush records a safe unavailable report. */ }
-    }
     healthCheckTimer = window.setTimeout(flushIssues, 300);
   };
 
@@ -2499,9 +2590,9 @@ import {
     }
   };
 
-  const compileCurrentArticlePackage = () => {
+  const compileCurrentArticlePackage = (documentJSON = undefined, immutableBaseline = undefined) => {
     const config = articleConfigs[currentDocumentId];
-    const immutableBaseline = readRevisionSnapshot(currentDocumentId, "baseline");
+    const baseline = immutableBaseline ?? readRevisionSnapshot(currentDocumentId, "baseline");
     return compileArticlePackage({
       documentId: currentDocumentId,
       entryMode: templateDocument(currentDocumentId) ? "template" : currentDocumentId,
@@ -2509,9 +2600,9 @@ import {
       breadcrumb: config.breadcrumb,
       kicker: config.kicker,
       meta: config.meta,
-      editorJSON: writerDocumentJSON(),
+      editorJSON: documentJSON === undefined ? writerDocumentJSON() : documentJSON,
       source: config.source,
-      protectedSourceBaseline: immutableBaseline.record,
+      protectedSourceBaseline: baseline.record,
     });
   };
 
@@ -4353,6 +4444,7 @@ import {
     }
     const hydratedImportedDoc = await hydrateLocalWriterDocument(parsed.document);
     mountWriter(hydratedImportedDoc);
+    invalidateRevisionBaselineCache(targetDocumentId);
     markDraft();
     updateWriterToolbar();
     updateWriterStats();
@@ -7178,6 +7270,7 @@ import {
     titleRenameStart = "";
     const state = documentStates.get(documentId) || createDocumentState(documentId);
     const restoreDocument = () => {
+      invalidateRevisionBaselineCache(documentId);
       if (currentDocumentId !== documentId) revisionBaselineSelection = documentId === "scratch" ? "checkpoint" : "baseline";
       currentDocumentId = documentId;
       const draftQuery = documentId === "new" ? "template"
